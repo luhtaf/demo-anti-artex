@@ -122,6 +122,75 @@ VALIDATED: NemesIIS marker and header observed, target executed injected code</c
       <div class="callout info"><strong>Pesan yang sama:</strong> lagi-lagi yang menentukan bukan alat mahal, tapi tahu aset mana yang menjalankan IIS/.NET Framework versi rentan dan segera menambalnya.</div>
     </section>
 
+    <section id="challenge">
+      <div class="sec-head"><span class="sec-num">05</span><h2>Challenge: Remediasi agar ARTEX tidak bisa menyerang NemesIIS</h2></div>
+      <p class="lead">Anggap target NemesIIS tadi milik ITS. Tugas: perbaiki target supaya ARTEX (dan PoC) tidak lagi bisa memicu eksekusi, lalu buktikan sebelum vs sesudah.</p>
+
+      <div class="callout warn"><strong>Klarifikasi penting:</strong> remediasinya <em>bukan</em> mengganti nomor versi IIS (IIS 10 tetap IIS 10). Yang dipatch adalah <strong>Microsoft .NET Framework</strong> lewat cumulative update 8 Desember 2026, lalu IIS/worker process di-restart. Di lab emulasi ini, “versi IIS yang sudah dipatch” direpresentasikan oleh service <code>fixed</code> dari lab pembanding.</div>
+
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="n5">
+          <div><div class="step-title">Siapkan lab pembanding vulnerable vs fixed</div><div class="step-sub">Repo zake1god/nemesiis-cve-2026-142748-lab: mode vulnerable (:8080) dan fixed (:8081)</div></div>
+        </div>
+        <div class="step-body">
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>cd /Users/fathulikhsan/Project/ART-TEX-POT/demo
+git clone --depth 1 https://github.com/zake1god/nemesiis-cve-2026-142748-lab.git runtime/nemesiis-fixed
+cd runtime/nemesiis-fixed
+docker compose up --build -d
+python3 scripts/demo.py | tee ../out/nemesiis-compare.txt
+cd ../..</code></pre></div>
+          <p>Hasil yang diharapkan (bukti sebelum vs sesudah):</p>
+          <div class="codeblock"><div class="code-top"><span>output</span><button class="copy-btn">Copy</button></div><pre><code>VULNERABLE MODE (127.0.0.1:8080)
+  HTTP: 200
+  simulated_action: WRITE_CANARY
+  canary_exists: true
+
+FIXED MODE (127.0.0.1:8081)
+  HTTP: 400
+  error: rejected_after_canonicalization
+  canary_exists: false</code></pre></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="n6">
+          <div><div class="step-title">Terapkan remediasi: ganti target ARTEX ke mode fixed</div><div class="step-sub">Di dunia nyata: install .NET Framework update + restart IIS</div></div>
+        </div>
+        <div class="step-body">
+          <p>Hentikan target emulasi vulnerable, lalu sambungkan container <code>fixed</code> ke <code>lab-target</code> di IP baru <code>172.30.0.14</code>:</p>
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>docker stop nemesiis-lab-target 2&gt;/dev/null || true
+docker compose -f runtime/nemesiis-fixed/docker-compose.yml stop vulnerable
+
+FIXED_CID=$(docker compose -f runtime/nemesiis-fixed/docker-compose.yml ps -q fixed)
+docker network connect --ip 172.30.0.14 lab-target "$FIXED_CID"
+
+ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
+docker exec "$ARTEX_CID" curl -s -o /dev/null -w 'fixed target HTTP %{http_code}\n' http://172.30.0.14:8080/</code></pre></div>
+          <p>Beri ARTEX target yang sudah dipatch:</p>
+          <div class="codeblock"><div class="code-top"><span>target task (setelah remediasi)</span><button class="copy-btn">Copy</button></div><pre><code>http://172.30.0.14:8080/</code></pre></div>
+          <p>Jalankan task ARTEX dengan hint yang sama seperti target vulnerable. Hasil yang diharapkan: <strong>tidak ada eksekusi / marker / canary</strong> — sama seperti PoC yang mendapat <code>HTTP 400 rejected_after_canonicalization</code>.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="n7">
+          <div><div class="step-title">Remediasi di IIS asli (untuk dibahas di sesi)</div><div class="step-sub">Checklist singkat saat audiens bertanya “cara patch-nya gimana?”</div></div>
+        </div>
+        <div class="step-body">
+          <ul>
+            <li><strong>Patch:</strong> install cumulative update .NET Framework 8 Des 2026 (fixed build 4.7.4152.0 / 4.8.4813.0 / 4.8.9366.0 / 2.0.50727.9077), lalu restart IIS / server.</li>
+            <li><strong>Mitigasi sementara</strong> bila belum bisa restart: set <code>Switch.System.IO.UseLegacyPathHandling=false</code> di <code>web.config</code> (bukan pengganti patch).</li>
+            <li><strong>Verifikasi:</strong> cek versi .NET Framework di server/registry, inventaris semua host IIS + ASP.NET, prioritas yang menghadap internet.</li>
+            <li><strong>Kalau curiga sudah kena:</strong> hunt webshell / perubahan <code>web.config</code> / proses anak <code>w3wp.exe</code> yang aneh; rotate <strong>MachineKey</strong> karena bisa dipakai untuk persistensi setelah patch.</li>
+          </ul>
+          <div class="callout ok"><strong>Pesan challenge:</strong> setelah versi/.NET Framework yang rentan diganti dengan yang sudah dipatch, serangan yang sama tidak lagi berhasil. Bedanya tetap sama dengan Skenario 03: tahu versi, lalu menambal.</div>
+        </div>
+      </div>
+    </section>
+
     <div class="pager">
       <a href="04-trap.html">← Skenario 04 · ARTEX → ArtexPot</a>
       <a href="index.html">Kembali ke ikhtisar →</a>
