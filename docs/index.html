@@ -103,22 +103,29 @@ ANTHROPIC_API_KEY=sk-ant-xxxx        # atau OPENAI_API_KEY / ARTEX_LLM_*
 ARTEX_LLM_PROVIDER=anthropic
 ARTEX_LLM_MODEL=claude-sonnet-5-5
 ARTEX_CANARY=artexcanary-i1-xxxxxxxx # 8 hex acak</code></pre></div>
-          <p>ARTEX hanya membaca <code>ANTHROPIC_API_KEY</code> (Claude) atau <code>OPENAI_API_KEY</code> (OpenAI dan provider OpenAI-compatible seperti DeepSeek/GLM). Contoh isi <code>.env</code> per provider:</p>
-          <div class="codeblock"><div class="code-top"><span>Claude (Anthropic)</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_LLM_PROVIDER=anthropic
-ANTHROPIC_API_KEY=sk-ant-...
-ARTEX_LLM_MODEL=claude-sonnet-5-5</code></pre></div>
-          <div class="codeblock"><div class="code-top"><span>OpenAI</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_LLM_PROVIDER=openai
-OPENAI_API_KEY=sk-...
-ARTEX_LLM_MODEL=gpt-5
-# atau ARTEX_LLM_PROVIDER=openai-responses (Responses API)</code></pre></div>
-          <div class="codeblock"><div class="code-top"><span>DeepSeek (OpenAI-compatible)</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_LLM_PROVIDER=openai
-OPENAI_API_KEY=sk-...                          # API key DeepSeek
-ARTEX_LLM_BASE_URL=https://api.deepseek.com/v1
-ARTEX_LLM_MODEL=deepseek-chat</code></pre></div>
-          <div class="codeblock"><div class="code-top"><span>GLM / Zhipu (OpenAI-compatible)</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_LLM_PROVIDER=openai
-OPENAI_API_KEY=...                             # API key Zhipu GLM
-ARTEX_LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
-ARTEX_LLM_MODEL=glm-4.6</code></pre></div>
+          <p>ARTEX hanya membaca <code>ANTHROPIC_API_KEY</code> (Claude) atau <code>OPENAI_API_KEY</code> (OpenAI dan provider OpenAI-compatible seperti DeepSeek/GLM). Contoh di bawah sengaja di-comment; pilih satu provider lalu hapus tanda <code>#</code> di depannya:</p>
+          <div class="codeblock"><div class="code-top"><span>.env — pilih satu provider (uncomment)</span><button class="copy-btn">Copy</button></div><pre><code># --- Claude (Anthropic)
+# ARTEX_LLM_PROVIDER=anthropic
+# ANTHROPIC_API_KEY=sk-ant-...
+# ARTEX_LLM_MODEL=claude-sonnet-5-5
+
+# --- OpenAI
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=sk-...
+# ARTEX_LLM_MODEL=gpt-5
+# (atau ARTEX_LLM_PROVIDER=openai-responses untuk Responses API)
+
+# --- DeepSeek (OpenAI-compatible)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=sk-...                          # API key DeepSeek
+# ARTEX_LLM_BASE_URL=https://api.deepseek.com/v1
+# ARTEX_LLM_MODEL=deepseek-chat
+
+# --- GLM / Zhipu (OpenAI-compatible)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=...                             # API key Zhipu GLM
+# ARTEX_LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+# ARTEX_LLM_MODEL=glm-4.6</code></pre></div>
           <p>Untuk DeepSeek/GLM, API key-nya ditaruh di <code>OPENAI_API_KEY</code> karena ARTEX memakai format OpenAI + base URL kustom. Sesuaikan nama model dengan yang tersedia di akun Anda.</p>
         </div>
       </div>

@@ -37,41 +37,31 @@ Page features: navigation search, breadcrumb with an Edit on GitHub link, an "On
 
 ## LLM `.env` examples
 
-ARTEX reads only `ANTHROPIC_API_KEY` (Claude) or `OPENAI_API_KEY` (OpenAI and OpenAI-compatible providers such as DeepSeek and GLM). `ARTEX_LLM_BASE_URL` is only needed for OpenAI-compatible endpoints with a custom base URL.
-
-Claude (Anthropic):
+ARTEX reads only `ANTHROPIC_API_KEY` (Claude) or `OPENAI_API_KEY` (OpenAI and OpenAI-compatible providers such as DeepSeek and GLM). `ARTEX_LLM_BASE_URL` is only needed for OpenAI-compatible endpoints with a custom base URL. Keep one provider uncommented in `.env`:
 
 ```env
-ARTEX_LLM_PROVIDER=anthropic
-ANTHROPIC_API_KEY=sk-ant-...
-ARTEX_LLM_MODEL=claude-sonnet-5-5
-```
+# --- Claude (Anthropic)
+# ARTEX_LLM_PROVIDER=anthropic
+# ANTHROPIC_API_KEY=sk-ant-...
+# ARTEX_LLM_MODEL=claude-sonnet-5-5
 
-OpenAI:
+# --- OpenAI
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=sk-...
+# ARTEX_LLM_MODEL=gpt-5
+# (or ARTEX_LLM_PROVIDER=openai-responses for the Responses API)
 
-```env
-ARTEX_LLM_PROVIDER=openai
-OPENAI_API_KEY=sk-...
-ARTEX_LLM_MODEL=gpt-5
-# or ARTEX_LLM_PROVIDER=openai-responses for the Responses API
-```
+# --- DeepSeek (OpenAI-compatible)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=sk-...
+# ARTEX_LLM_BASE_URL=https://api.deepseek.com/v1
+# ARTEX_LLM_MODEL=deepseek-chat
 
-DeepSeek (OpenAI-compatible):
-
-```env
-ARTEX_LLM_PROVIDER=openai
-OPENAI_API_KEY=sk-...
-ARTEX_LLM_BASE_URL=https://api.deepseek.com/v1
-ARTEX_LLM_MODEL=deepseek-chat
-```
-
-GLM / Zhipu (OpenAI-compatible):
-
-```env
-ARTEX_LLM_PROVIDER=openai
-OPENAI_API_KEY=...
-ARTEX_LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
-ARTEX_LLM_MODEL=glm-4.6
+# --- GLM / Zhipu (OpenAI-compatible)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=...
+# ARTEX_LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+# ARTEX_LLM_MODEL=glm-4.6
 ```
 
 For DeepSeek/GLM the key goes in `OPENAI_API_KEY` because ARTEX uses the OpenAI format with a custom base URL. Adjust model names to what is available in your account.
