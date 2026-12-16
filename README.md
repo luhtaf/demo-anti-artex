@@ -16,11 +16,15 @@ Five demo scenarios, all running locally in Docker, with a Read-the-Docs-style s
 
 Open **[docs/index.html](docs/index.html)** in a browser (or run `open docs/index.html` on macOS).
 
-- [Scenario 01: ARTEX → PHP2Shell](docs/01-exploit.html)
-- [Scenario 02: Trivy Scan (image, fs, rootfs, vm)](docs/02-scan.html)
-- [Scenario 03: Manual Remediation](docs/03-patch.html)
-- [Scenario 04: ARTEX → ArtexPot](docs/04-trap.html)
-- [Scenario 05: ARTEX → NemesIIS + remediation challenge](docs/05-nemesiis.html)
+| Scenario | Web (HTML) | GitHub Markdown |
+|---|---|---|
+| 01 ARTEX → PHP2Shell | [01-exploit.html](docs/01-exploit.html) | [01-exploit.md](docs/01-exploit.md) |
+| 02 Trivy Scan | [02-scan.html](docs/02-scan.html) | [02-scan.md](docs/02-scan.md) |
+| 03 Manual Remediation | [03-patch.html](docs/03-patch.html) | [03-patch.md](docs/03-patch.md) |
+| 04 ARTEX → ArtexPot | [04-trap.html](docs/04-trap.html) | [04-trap.md](docs/04-trap.md) |
+| 05 ARTEX → NemesIIS | [05-nemesiis.html](docs/05-nemesiis.html) | [05-nemesiis.md](docs/05-nemesiis.md) |
+
+Markdown versions of the docs are also readable directly on GitHub: **[docs/index.md](docs/index.md)** (and [docs/README.md](docs/README.md)).
 
 Page features: navigation search, breadcrumb with an Edit on GitHub link, an "On this page" table of contents on the right, per-page progress checklists, and Copy buttons on every command block. The docs use the **Notebook** standard theme (grid paper, ink blue, terminal green, red only for threats, yellow highlighter, Calibri + Consolas).
 
