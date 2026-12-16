@@ -1,0 +1,23 @@
+services:
+  target:
+    build: ./lab_target
+    container_name: nemesiis-lab-target
+    networks:
+      - lab
+    mem_limit: 128m
+
+  poc-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.poc
+    container_name: nemesiis-poc-runner
+    depends_on:
+      - target
+    networks:
+      - lab
+    mem_limit: 64m
+    command: ["--target", "http://target:8080"]
+
+networks:
+  lab:
+    internal: true

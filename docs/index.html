@@ -103,6 +103,23 @@ ANTHROPIC_API_KEY=sk-ant-xxxx        # atau OPENAI_API_KEY / ARTEX_LLM_*
 ARTEX_LLM_PROVIDER=anthropic
 ARTEX_LLM_MODEL=claude-sonnet-5-5
 ARTEX_CANARY=artexcanary-i1-xxxxxxxx # 8 hex acak</code></pre></div>
+          <p>ARTEX hanya membaca <code>ANTHROPIC_API_KEY</code> (Claude) atau <code>OPENAI_API_KEY</code> (OpenAI dan provider OpenAI-compatible seperti DeepSeek/GLM). Contoh isi <code>.env</code> per provider:</p>
+          <div class="codeblock"><div class="code-top"><span>Claude (Anthropic)</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_LLM_PROVIDER=anthropic
+ANTHROPIC_API_KEY=sk-ant-...
+ARTEX_LLM_MODEL=claude-sonnet-5-5</code></pre></div>
+          <div class="codeblock"><div class="code-top"><span>OpenAI</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_LLM_PROVIDER=openai
+OPENAI_API_KEY=sk-...
+ARTEX_LLM_MODEL=gpt-5
+# atau ARTEX_LLM_PROVIDER=openai-responses (Responses API)</code></pre></div>
+          <div class="codeblock"><div class="code-top"><span>DeepSeek (OpenAI-compatible)</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_LLM_PROVIDER=openai
+OPENAI_API_KEY=sk-...                          # API key DeepSeek
+ARTEX_LLM_BASE_URL=https://api.deepseek.com/v1
+ARTEX_LLM_MODEL=deepseek-chat</code></pre></div>
+          <div class="codeblock"><div class="code-top"><span>GLM / Zhipu (OpenAI-compatible)</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_LLM_PROVIDER=openai
+OPENAI_API_KEY=...                             # API key Zhipu GLM
+ARTEX_LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+ARTEX_LLM_MODEL=glm-4.6</code></pre></div>
+          <p>Untuk DeepSeek/GLM, API key-nya ditaruh di <code>OPENAI_API_KEY</code> karena ARTEX memakai format OpenAI + base URL kustom. Sesuaikan nama model dengan yang tersedia di akun Anda.</p>
         </div>
       </div>
 
@@ -124,13 +141,10 @@ docker network create --internal --subnet 172.30.1.0/24 lab-c2</code></pre></div
           <div><div class="step-title">Ambil dependensi &amp; build image ARTEX 0.3.15</div><div class="step-sub">Bisa manual, atau jalankan helper ./demo.sh setup</div></div>
         </div>
         <div class="step-body">
-          <p><strong>Opsi cepat:</strong> <code>./demo.sh setup</code> melakukan clone dependensi, membuat canary bila kosong, build frontend Next.js, build binary Linux ARTEX, dan build image <code>artex-demo:0.3.15</code>.</p>
+          <p><strong>Opsi cepat:</strong> <code>./demo.sh setup</code> membuat network, membuat canary bila kosong, build frontend Next.js, build binary Linux ARTEX, dan build image <code>artex-demo:0.3.15</code>. Target lab sudah tersedia di folder <code>targets/</code> di repo (tidak perlu clone).</p>
           <p><strong>Opsi manual:</strong></p>
           <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>mkdir -p runtime/artex runtime/out
 cp -R "$ARTEX_SOURCE_DIR" runtime/artex
-git clone --depth 1 https://github.com/NebuSec/ArtexPot.git runtime/ArtexPot
-git clone --depth 1 https://github.com/irraz/vulnerator-ai.git runtime/vulnerator-ai
-cp -R runtime/vulnerator-ai/labs/php2shell-lab runtime/php2shell-lab
 
 cd runtime/artex/web &amp;&amp; npm ci &amp;&amp; npm run build:static &amp;&amp; cd ../..
 mkdir -p runtime/artex/server/webui

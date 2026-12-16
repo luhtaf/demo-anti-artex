@@ -3,3 +3,6 @@
 runtime/
 *.log
 *.bak
+targets/php2shell-lab/Dockerfile.patched
+targets/php2shell-lab/docker-compose.yml.bak
+targets/ArtexPot/.env

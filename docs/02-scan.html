@@ -92,13 +92,13 @@ Total: 503 (HIGH: 488, CRITICAL: 15)
           <div><div class="step-title">Scan folder lab PHP2Shell dan repo demo</div><div class="step-sub">Cakupan bisa dipilih: vuln, misconfig, secret</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>trivy fs --scanners vuln,misconfig,secret runtime/php2shell-lab \
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>trivy fs --scanners vuln,misconfig,secret targets/php2shell-lab \
   | tee runtime/out/trivy-fs-php2shell.txt
 
 trivy fs --severity CRITICAL,HIGH . \
   | tee runtime/out/trivy-fs-repo.txt</code></pre></div>
           <p>Untuk folder yang hanya berisi konfigurasi/Dockerfile, fokuskan ke misconfig:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>trivy config runtime/php2shell-lab
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>trivy config targets/php2shell-lab
 trivy fs --scanners secret .</code></pre></div>
           <p>Catatan: folder lab PHP2Shell tidak punya lockfile dependency, jadi hasil <code>vuln</code> bisa kosong — itu normal. Yang dicari di sini adalah temuan misconfig/secret pada repo.</p>
         </div>

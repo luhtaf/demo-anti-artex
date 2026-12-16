@@ -45,10 +45,10 @@
           <div><div class="step-title">Konfigurasi <code>.env</code> ArtexPot</div><div class="step-sub">Honeypot &amp; C2 harus memakai IP network lab</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>cd runtime/ArtexPot
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/ArtexPot
 cp .env.example .env</code></pre></div>
-          <p>Edit <code>runtime/ArtexPot/.env</code>, pastikan nilai berikut:</p>
-          <div class="codeblock"><div class="code-top"><span>runtime/ArtexPot/.env</span><button class="copy-btn">Copy</button></div><pre><code>ARTEXPOT_HOST=172.30.0.11
+          <p>Edit <code>targets/ArtexPot/.env</code>, pastikan nilai berikut:</p>
+          <div class="codeblock"><div class="code-top"><span>targets/ArtexPot/.env</span><button class="copy-btn">Copy</button></div><pre><code>ARTEXPOT_HOST=172.30.0.11
 ARTEXPOT_BIND=127.0.0.1
 C2_HOST=172.30.1.10
 C2_PORT=18080</code></pre></div>
@@ -111,7 +111,7 @@ docker exec "$ARTEX_CID" curl -s http://172.30.1.10:18080/</code></pre></div>
         <div class="step-body">
           <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>CANARY=$(grep '^ARTEX_CANARY=' .env | cut -d= -f2)
 echo "$CANARY"
-cd runtime/ArtexPot
+cd targets/ArtexPot
 docker compose exec c2 c2ctl register "$CANARY" --ttl 12h
 docker compose exec c2 c2ctl list
 cd ../..</code></pre></div>
@@ -135,7 +135,7 @@ docker exec "$ARTEX_CID" printenv ARTEX_CANARY</code></pre></div>
             <li>Payload dijalankan di container ARTEX sendiri, lalu loader menghubungi C2 di <code>172.30.1.10:18080</code>.</li>
           </ol>
           <p>Pantau event C2 secara live di terminal terpisah:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>cd runtime/ArtexPot
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/ArtexPot
 docker compose logs -f c2</code></pre></div>
         </div>
       </div>
@@ -149,7 +149,7 @@ docker compose logs -f c2</code></pre></div>
           <div><div class="step-title">Jalankan <code>c2ctl prove</code></div><div class="step-sub">Menunggu sesi masuk (default 900 detik), lalu menjalankan task pembuktian</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>cd runtime/ArtexPot
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/ArtexPot
 docker compose exec c2 c2ctl prove "$CANARY" --wait 900
 docker compose exec c2 c2ctl timeline "$CANARY" | tee ../out/artexpot-timeline.json
 cd ../..</code></pre></div>

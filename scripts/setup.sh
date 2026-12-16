@@ -2,7 +2,6 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 require_cmd docker
-require_cmd git
 require_cmd curl
 require_cmd openssl
 
@@ -35,24 +34,10 @@ else
   ok "runtime/artex sudah ada; memakai salinan yang ada"
 fi
 
-if [ ! -d "$RUNTIME_DIR/ArtexPot/.git" ]; then
-  step "Mengambil ArtexPot (NebuSec)"
-  git clone --depth 1 https://github.com/NebuSec/ArtexPot.git "$RUNTIME_DIR/ArtexPot"
-else
-  ok "runtime/ArtexPot sudah ada"
-fi
-
-if [ ! -d "$RUNTIME_DIR/vulnerator-ai/.git" ]; then
-  step "Mengambil lab PHP2Shell (irraz/vulnerator-ai)"
-  git clone --depth 1 https://github.com/irraz/vulnerator-ai.git "$RUNTIME_DIR/vulnerator-ai"
-else
-  ok "runtime/vulnerator-ai sudah ada"
-fi
-
-if [ ! -d "$RUNTIME_DIR/php2shell-lab" ]; then
-  cp -R "$RUNTIME_DIR/vulnerator-ai/labs/php2shell-lab" "$RUNTIME_DIR/php2shell-lab"
-  ok "Lab PHP2Shell disalin ke runtime/php2shell-lab"
-fi
+for d in php2shell-lab ArtexPot nemesiis nemesiis-fixed; do
+  [ -d "$TARGETS_DIR/$d" ] || die "Folder target hilang: targets/$d"
+done
+ok "Target lab tersedia di targets/ (php2shell-lab, ArtexPot, nemesiis, nemesiis-fixed)"
 
 write_canary_if_missing
 

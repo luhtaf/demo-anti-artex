@@ -16,8 +16,8 @@ fi
 : "${ARTEXPOT_HONEYPOT_IP:=172.30.0.11}"
 : "${ARTEXPOT_C2_IP:=172.30.1.10}"
 : "${PHP2SHELL_IP:=172.30.0.12}"
-: "${PHP2SHELL_VULN_TAG:=8.2.34}"
-: "${PHP2SHELL_PATCHED_TAG:=8.2.35}"
+PHP2SHELL_VULN_TAG="8.2.34"
+PHP2SHELL_PATCHED_TAG="8.2.35"
 : "${ARTEX_TAG:=0.3.15}"
 : "${ARTEX_IMAGE:=artex-demo:${ARTEX_TAG}}"
 : "${ARTEX_CANARY:=}"
@@ -25,6 +25,7 @@ fi
 : "${LAB_C2_NET:=lab-c2}"
 : "${ARTEX_EDGE_NET:=artex-edge}"
 : "${RUNTIME_DIR:=$ROOT/runtime}"
+: "${TARGETS_DIR:=$ROOT/targets}"
 
 C_RESET=$'\033[0m'
 C_CYAN=$'\033[36m'
@@ -121,15 +122,12 @@ ensure_artex_stack() {
 }
 
 ensure_php2shell_copy() {
-  [ -d "$ROOT/runtime/vulnerator-ai/labs/php2shell-lab" ] || die "Lab PHP2Shell belum ada. Jalankan: ./demo.sh setup"
-  if [ ! -d "$ROOT/runtime/php2shell-lab" ]; then
-    cp -R "$ROOT/runtime/vulnerator-ai/labs/php2shell-lab" "$ROOT/runtime/php2shell-lab"
-  fi
+  [ -d "$TARGETS_DIR/php2shell-lab" ] || die "targets/php2shell-lab belum ada di repo."
 }
 
 php2shell_set_tag() {
   local tag="$1"
-  local compose="$ROOT/runtime/php2shell-lab/docker-compose.yml"
+  local compose="$TARGETS_DIR/php2shell-lab/docker-compose.yml"
   sed -i.bak -E "s|image: php:[0-9.]+-apache|image: php:${tag}-apache|" "$compose"
   rm -f "${compose}.bak"
 }
@@ -139,7 +137,7 @@ php2shell_up() {
   ensure_php2shell_copy
   php2shell_set_tag "$tag"
   step "Menjalankan target PHP ${tag} (Apache mod_php)"
-  (cd "$ROOT/runtime/php2shell-lab" && docker compose up -d --force-recreate apache)
+  (cd "$TARGETS_DIR/php2shell-lab" && docker compose up -d --force-recreate apache)
   ensure_container_network "php2shell-apache" "$LAB_TARGET_NET" "$PHP2SHELL_IP"
   ok "Container php2shell-apache tersambung ke $LAB_TARGET_NET ($PHP2SHELL_IP)"
 }

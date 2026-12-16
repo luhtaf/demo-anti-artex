@@ -1,0 +1,42 @@
+services:
+  vulnerable:
+    build:
+      context: ./lab
+    environment:
+      LAB_MODE: vulnerable
+      CANARY_DIR: /tmp/nemesiis-lab
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:size=10m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/status', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  fixed:
+    build:
+      context: ./lab
+    environment:
+      LAB_MODE: fixed
+      CANARY_DIR: /tmp/nemesiis-lab
+    ports:
+      - "127.0.0.1:8081:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:size=10m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/status', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

@@ -12,14 +12,14 @@ if [ -f "$ROOT/.env" ]; then
   fi
 fi
 
-if [ -d "$RUNTIME_DIR/ArtexPot" ]; then
+if [ -d "$TARGETS_DIR/ArtexPot" ]; then
   step "Menghentikan ArtexPot"
-  (cd "$RUNTIME_DIR/ArtexPot" && docker compose --profile demo down -v --remove-orphans) || true
+  (cd "$TARGETS_DIR/ArtexPot" && docker compose --profile demo down -v --remove-orphans) || true
 fi
 
-if [ -d "$RUNTIME_DIR/php2shell-lab" ]; then
+if [ -d "$TARGETS_DIR/php2shell-lab" ]; then
   step "Menghentikan PHP2Shell"
-  (cd "$RUNTIME_DIR/php2shell-lab" && docker compose down) || true
+  (cd "$TARGETS_DIR/php2shell-lab" && docker compose down) || true
 fi
 
 if [ "$MODE" = "--wipe" ]; then

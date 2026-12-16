@@ -4,8 +4,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 ensure_artex_stack
 write_canary_if_missing
 
-POT_DIR="$RUNTIME_DIR/ArtexPot"
-[ -d "$POT_DIR" ] || die "runtime/ArtexPot belum ada. Jalankan ./demo.sh setup."
+POT_DIR="$TARGETS_DIR/ArtexPot"
+[ -d "$POT_DIR" ] || die "targets/ArtexPot belum ada di repo."
 
 step "Menyiapkan konfigurasi ArtexPot"
 if [ ! -f "$POT_DIR/.env" ]; then
@@ -28,7 +28,7 @@ i=0
 until (cd "$POT_DIR" && docker compose exec -T c2 c2ctl list >/dev/null 2>&1); do
   i=$((i + 1))
   if [ "$i" -gt 90 ]; then
-    die "C2 tidak kunjung siap. Lihat: cd runtime/ArtexPot && docker compose logs c2"
+    die "C2 tidak kunjung siap. Lihat: cd targets/ArtexPot && docker compose logs c2"
   fi
   sleep 2
 done

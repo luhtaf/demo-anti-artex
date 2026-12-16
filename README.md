@@ -35,6 +35,47 @@ Page features: navigation search, breadcrumb with an Edit on GitHub link, an "On
 - **ARTEX 0.3.15** source tree on the local machine (the original repo is gone; set `ARTEX_SOURCE_DIR` in `.env`)
 - A dedicated LLM API key for the demo (Anthropic / OpenAI / OpenAI-compatible) with a small budget
 
+## LLM `.env` examples
+
+ARTEX reads only `ANTHROPIC_API_KEY` (Claude) or `OPENAI_API_KEY` (OpenAI and OpenAI-compatible providers such as DeepSeek and GLM). `ARTEX_LLM_BASE_URL` is only needed for OpenAI-compatible endpoints with a custom base URL.
+
+Claude (Anthropic):
+
+```env
+ARTEX_LLM_PROVIDER=anthropic
+ANTHROPIC_API_KEY=sk-ant-...
+ARTEX_LLM_MODEL=claude-sonnet-5-5
+```
+
+OpenAI:
+
+```env
+ARTEX_LLM_PROVIDER=openai
+OPENAI_API_KEY=sk-...
+ARTEX_LLM_MODEL=gpt-5
+# or ARTEX_LLM_PROVIDER=openai-responses for the Responses API
+```
+
+DeepSeek (OpenAI-compatible):
+
+```env
+ARTEX_LLM_PROVIDER=openai
+OPENAI_API_KEY=sk-...
+ARTEX_LLM_BASE_URL=https://api.deepseek.com/v1
+ARTEX_LLM_MODEL=deepseek-chat
+```
+
+GLM / Zhipu (OpenAI-compatible):
+
+```env
+ARTEX_LLM_PROVIDER=openai
+OPENAI_API_KEY=...
+ARTEX_LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
+ARTEX_LLM_MODEL=glm-4.6
+```
+
+For DeepSeek/GLM the key goes in `OPENAI_API_KEY` because ARTEX uses the OpenAI format with a custom base URL. Adjust model names to what is available in your account.
+
 ## Quickstart
 
 The web guide is the main reference (complete manual steps live on each page). The script below is just an optional shortcut:
@@ -46,7 +87,7 @@ cd demo-anti-artex
 cp env.example .env
 # edit .env: set ARTEX_SOURCE_DIR and your LLM API key
 
-./demo.sh setup     # networks + clone dependencies + canary + build ARTEX 0.3.15 image
+./demo.sh setup     # networks + canary + build ARTEX 0.3.15 image (targets already in targets/)
 ./demo.sh 1         # Scenario 01: ARTEX -> PHP2Shell 8.2.34
 ./demo.sh 2         # Scenario 02: Trivy image scan
 ./demo.sh 3         # Scenario 03: switch target to PHP 8.2.35, re-run ARTEX
@@ -78,7 +119,7 @@ No new lab is started. The four target types are covered in `docs/02-scan.html`:
 
 ```bash
 trivy image --severity CRITICAL,HIGH php:8.2.34-apache   # image
-trivy fs --scanners vuln,misconfig,secret runtime/php2shell-lab   # filesystem/repo
+trivy fs --scanners vuln,misconfig,secret targets/php2shell-lab   # filesystem/repo
 docker export php2shell-apache | tar -x -C runtime/rootfs
 trivy rootfs --severity CRITICAL,HIGH runtime/rootfs      # rootfs
 trivy vm --scanners vuln /path/ke/server-disk.qcow2       # vm (experimental)
@@ -92,12 +133,12 @@ If the network is slow and the Trivy DB is already cached, append `--skip-db-upd
 
 A direct continuation of Scenarios 01 + 02 on the same lab. The manual guide is in `docs/03-patch.html`:
 
-1. Create `runtime/php2shell-lab/Dockerfile.patched` in an editor. The version change lives in the Dockerfile, not in terminal commands:
+1. Create `targets/php2shell-lab/Dockerfile.patched` in an editor. The version change lives in the Dockerfile, not in terminal commands:
    ```dockerfile
    FROM php:8.2.35-apache
    RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
    ```
-2. Point the `apache` service in `runtime/php2shell-lab/docker-compose.yml` to that Dockerfile by replacing `image: php:8.2.34-apache` with:
+2. Point the `apache` service in `targets/php2shell-lab/docker-compose.yml` to that Dockerfile by replacing `image: php:8.2.34-apache` with:
    ```yaml
    build:
      context: .
@@ -105,7 +146,7 @@ A direct continuation of Scenarios 01 + 02 on the same lab. The manual guide is 
    ```
 3. From the terminal, build and recreate without repeating the version:
    ```bash
-   cd runtime/php2shell-lab
+   cd targets/php2shell-lab
    docker compose build apache
    docker compose up -d --force-recreate apache
    docker network connect --ip 172.30.0.12 lab-target php2shell-apache
@@ -116,7 +157,7 @@ The `./demo.sh 3` shortcut is the lightweight version (tag change only, no Docke
 
 ### 04 · ARTEX → ArtexPot
 
-Run the ArtexPot stack (`runtime/ArtexPot`) and set `.env`:
+Run the ArtexPot stack (`targets/ArtexPot`) and set `.env`:
 
 ```
 ARTEXPOT_HOST=172.30.0.11
@@ -176,7 +217,8 @@ Host (Docker Desktop)
 
 ```
 demo.sh                  # optional shortcut for scriptable scenarios
-env.example              # .env template
+env.example              # .env template (includes Claude/OpenAI/DeepSeek/GLM examples)
+targets/                 # committed lab targets: php2shell-lab, ArtexPot, nemesiis, nemesiis-fixed
 docker-compose.yml       # ARTEX + PostgreSQL
 lab/artex.Dockerfile     # lightweight ARTEX demo image
 scripts/
@@ -203,12 +245,8 @@ Runtime (gitignored):
 ```
 runtime/
   artex/                 # copy of ARTEX source + binary + data
-  ArtexPot/              # clone of NebuSec/ArtexPot
-  vulnerator-ai/         # clone of the PHP2Shell lab
-  php2shell-lab/         # running copy of the lab
-  nemesiis/              # clone of the NemesIIS emulation lab (optional)
-  nemesiis-fixed/        # clone of vulnerable/fixed lab for the challenge (optional)
   out/                   # Trivy scan, PoC, and prove outputs
+  rootfs/                # exported rootfs for Trivy rootfs scans
 ```
 
 ## Security & Ethics

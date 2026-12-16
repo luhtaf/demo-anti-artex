@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NemesIIS Safe Lab — {{ mode|capitalize }} Mode</title>
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+      body { max-width: 840px; margin: 3rem auto; padding: 0 1rem; line-height: 1.55; }
+      .card { border: 1px solid #8886; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
+      .warning { border-left: 5px solid #e3a008; }
+      button { padding: .65rem 1rem; margin: .25rem; cursor: pointer; }
+      pre { padding: 1rem; border-radius: 8px; overflow-x: auto; background: #111; color: #d8ffd8; }
+      code { word-break: break-word; }
+    </style>
+  </head>
+  <body>
+    <h1>NemesIIS Safe Learning Lab</h1>
+    <p>Current service mode: <strong>{{ mode }}</strong></p>
+
+    <div class="card warning">
+      <strong>Safety boundary:</strong> this is a conceptual teaching model. It is
+      not IIS, contains no Microsoft code, and cannot execute arbitrary commands.
+      The only simulated impact is a fixed canary file inside this container.
+    </div>
+
+    <div class="card">
+      <h2>Try it</h2>
+      <p>A normal path remains data. The safe trigger contains a Unicode line
+      separator followed by a lab-only marker.</p>
+      <button id="normal">Send normal path</button>
+      <button id="trigger">Send safe trigger</button>
+      <button id="status">Check status</button>
+      <button id="reset">Reset canary</button>
+    </div>
+
+    <pre id="output">Choose an action above.</pre>
+
+    <script>
+      const output = document.getElementById('output');
+
+      async function show(url, options = {}) {
+        const response = await fetch(url, options);
+        const data = await response.json();
+        output.textContent = `HTTP ${response.status}\n` + JSON.stringify(data, null, 2);
+      }
+
+      document.getElementById('normal').onclick = () => show('/demo/ordinary-page.aspx');
+      document.getElementById('trigger').onclick = () =>
+        show('/demo/safe%E2%80%A8LAB_ACTION%3AWRITE_CANARY');
+      document.getElementById('status').onclick = () => show('/status');
+      document.getElementById('reset').onclick = () => show('/reset', { method: 'POST' });
+    </script>
+  </body>
+</html>
