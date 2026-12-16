@@ -24,6 +24,7 @@
   });
   refresh();
 
+  // Copy buttons
   Array.prototype.slice.call(document.querySelectorAll('.copy-btn')).forEach(function(btn){
     btn.addEventListener('click', function(){
       var pre = btn.closest('.codeblock').querySelector('pre code');
@@ -43,5 +44,85 @@
     document.body.appendChild(ta); ta.select();
     try{ document.execCommand('copy'); ok(); }catch(e){}
     document.body.removeChild(ta);
+  }
+
+  // Read the Docs style sidebar: search + version label
+  var sidebar = document.querySelector('.layout > aside');
+  var nav = sidebar ? sidebar.querySelector('nav') : null;
+  if(sidebar && nav){
+    var sw = document.createElement('div');
+    sw.className = 'sidebar-search';
+    sw.innerHTML = '<input type="search" id="navSearch" placeholder="Cari di panduan..." aria-label="Cari di panduan">';
+    sidebar.insertBefore(sw, nav);
+    var search = sw.querySelector('input');
+    search.addEventListener('input', function(){
+      var q = search.value.trim().toLowerCase();
+      Array.prototype.slice.call(nav.querySelectorAll('a')).forEach(function(a){
+        if(!a.classList.contains('ignore-search')){
+          a.style.display = (!q || a.textContent.toLowerCase().indexOf(q) !== -1) ? '' : 'none';
+        }
+      });
+      Array.prototype.slice.call(nav.querySelectorAll('.nav-sep')).forEach(function(sep){
+        var next = sep.nextElementSibling, any = false;
+        while(next && !next.classList.contains('nav-sep')){
+          if(next.tagName === 'A' && next.style.display !== 'none'){ any = true; break; }
+          next = next.nextElementSibling;
+        }
+        sep.style.display = (q && !any) ? 'none' : '';
+      });
+    });
+    var ver = document.createElement('div');
+    ver.className = 'side-version';
+    ver.innerHTML = '<span>Versi</span><strong>main</strong>';
+    sidebar.appendChild(ver);
+  }
+
+  // Breadcrumb + Edit on GitHub
+  var hero = document.querySelector('header.hero');
+  if(hero){
+    var page = location.pathname.split('/').pop() || 'index.html';
+    var crumb = document.createElement('div');
+    crumb.className = 'breadcrumb';
+    var title = document.title.split(' — ')[0];
+    crumb.innerHTML = '<span><a href="index.html">Docs</a> / ' + title + '</span>' +
+      '<a class="edit-link" href="https://github.com/luhtaf/demo-anti-artex/blob/main/docs/' + page + '" target="_blank" rel="noopener">Edit di GitHub ↗</a>';
+    hero.parentNode.insertBefore(crumb, hero);
+  }
+
+  // Right side "On this page" TOC
+  var mainEl = document.querySelector('main');
+  var layout = document.querySelector('.layout');
+  if(mainEl && layout){
+    var secs = Array.prototype.slice.call(mainEl.querySelectorAll('section'));
+    var items = [];
+    secs.forEach(function(sec, i){
+      if(!sec.id) sec.id = 'sec-' + (i + 1);
+      var h = sec.querySelector('.sec-head h2') || sec.querySelector('h2');
+      if(h) items.push({ id: sec.id, text: h.textContent.trim() });
+    });
+    if(items.length){
+      var toc = document.createElement('aside');
+      toc.className = 'toc';
+      toc.setAttribute('aria-label', 'Daftar isi halaman');
+      toc.innerHTML = '<div class="toc-title">On this page</div>' +
+        '<ul class="toc-list">' + items.map(function(it){
+          return '<li><a href="#' + it.id + '">' + it.text + '</a></li>';
+        }).join('') + '</ul>' +
+        '<div class="toc-version"><span class="toc-version-label">Versi</span><strong>main</strong><span>· terbaru</span></div>';
+      layout.appendChild(toc);
+      var links = Array.prototype.slice.call(toc.querySelectorAll('a'));
+      if('IntersectionObserver' in window){
+        var obs = new IntersectionObserver(function(entries){
+          entries.forEach(function(entry){
+            if(entry.isIntersecting){
+              links.forEach(function(l){
+                l.classList.toggle('active', l.getAttribute('href') === '#' + entry.target.id);
+              });
+            }
+          });
+        }, { rootMargin: '-15% 0px -75% 0px' });
+        secs.forEach(function(sec){ if(sec.querySelector('.sec-head h2')) obs.observe(sec); });
+      }
+    }
   }
 })();
