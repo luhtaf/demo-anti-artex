@@ -125,8 +125,33 @@ ARTEX_CANARY=artexcanary-i1-xxxxxxxx # 8 hex acak</code></pre></div>
 # ARTEX_LLM_PROVIDER=openai
 # OPENAI_API_KEY=...                             # API key Zhipu GLM
 # ARTEX_LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
-# ARTEX_LLM_MODEL=glm-4.6</code></pre></div>
-          <p>Untuk DeepSeek/GLM, API key-nya ditaruh di <code>OPENAI_API_KEY</code> karena ARTEX memakai format OpenAI + base URL kustom. Sesuaikan nama model dengan yang tersedia di akun Anda.</p>
+# ARTEX_LLM_MODEL=glm-4.6
+
+# --- Ollama (lokal, OpenAI-compatible)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=ollama                          # dummy key, wajib diisi
+# ARTEX_LLM_BASE_URL=http://host.docker.internal:11434/v1
+# ARTEX_LLM_MODEL=qwen2.5-coder:32b
+
+# --- LM Studio (lokal, OpenAI-compatible)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=lm-studio                       # dummy key
+# ARTEX_LLM_BASE_URL=http://host.docker.internal:1234/v1
+# ARTEX_LLM_MODEL=local-model
+
+# --- vLLM (lokal/self-hosted, OpenAI-compatible)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=vllm                            # dummy key atau API key vLLM
+# ARTEX_LLM_BASE_URL=http://host.docker.internal:8000/v1
+# ARTEX_LLM_MODEL=Qwen/Qwen2.5-Coder-32B-Instruct
+
+# --- llama.cpp server (OpenAI-compatible)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=llama.cpp                       # dummy key
+# ARTEX_LLM_BASE_URL=http://host.docker.internal:8080/v1
+# ARTEX_LLM_MODEL=local-model</code></pre></div>
+          <p>Untuk DeepSeek/GLM dan server lokal OpenAI-compatible, API key ditaruh di <code>OPENAI_API_KEY</code> karena ARTEX memakai format OpenAI + base URL kustom. Server lokal biasanya menerima dummy key apa saja.</p>
+          <p>Karena ARTEX berjalan di dalam Docker, gunakan <code>host.docker.internal</code> untuk menjangkau layanan di host (Ollama/LM Studio/vLLM). Kalau layanan lokal hanya bind ke <code>127.0.0.1</code>, buat listen di semua interface (Ollama: set <code>OLLAMA_HOST=0.0.0.0:11434</code> lalu restart). Model lokal perlu mendukung tool calling agar agent berjalan baik.</p>
         </div>
       </div>
 

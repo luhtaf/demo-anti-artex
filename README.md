@@ -62,9 +62,35 @@ ARTEX reads only `ANTHROPIC_API_KEY` (Claude) or `OPENAI_API_KEY` (OpenAI and Op
 # OPENAI_API_KEY=...
 # ARTEX_LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
 # ARTEX_LLM_MODEL=glm-4.6
+
+# --- Ollama (local, OpenAI-compatible)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=ollama
+# ARTEX_LLM_BASE_URL=http://host.docker.internal:11434/v1
+# ARTEX_LLM_MODEL=qwen2.5-coder:32b
+
+# --- LM Studio (local, OpenAI-compatible)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=lm-studio
+# ARTEX_LLM_BASE_URL=http://host.docker.internal:1234/v1
+# ARTEX_LLM_MODEL=local-model
+
+# --- vLLM (local/self-hosted, OpenAI-compatible)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=vllm
+# ARTEX_LLM_BASE_URL=http://host.docker.internal:8000/v1
+# ARTEX_LLM_MODEL=Qwen/Qwen2.5-Coder-32B-Instruct
+
+# --- llama.cpp server (OpenAI-compatible)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=llama.cpp
+# ARTEX_LLM_BASE_URL=http://host.docker.internal:8080/v1
+# ARTEX_LLM_MODEL=local-model
 ```
 
-For DeepSeek/GLM the key goes in `OPENAI_API_KEY` because ARTEX uses the OpenAI format with a custom base URL. Adjust model names to what is available in your account.
+For DeepSeek/GLM and local OpenAI-compatible servers, the key goes in `OPENAI_API_KEY` because ARTEX uses the OpenAI format with a custom base URL. Local servers usually accept any non-empty dummy key. Adjust model names to what is actually available/loaded.
+
+Because ARTEX runs inside Docker, use `host.docker.internal` to reach services on the host such as Ollama/LM Studio/vLLM. If the local server only binds to `127.0.0.1`, make it listen on all interfaces (for Ollama: set `OLLAMA_HOST=0.0.0.0:11434` and restart). Local models need tool-calling support for the agent to work well.
 
 ## Quickstart
 
