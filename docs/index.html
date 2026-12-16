@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Anti-ARTEX — Panduan Lab</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="brand" href="index.html"><span class="dot"></span> DEMO-ANTI-ARTEX</a>
+    <nav>
+      <a href="index.html" class="active"><span class="n">00</span> Ikhtisar &amp; setup</a>
+      <div class="nav-sep">Skenario</div>
+      <a href="01-exploit.html"><span class="n">01</span> ARTEX → PHP2Shell</a>
+      <a href="02-scan.html"><span class="n">02</span> Scan Trivy</a>
+      <a href="03-patch.html"><span class="n">03</span> Perbaiki manual</a>
+      <a href="04-trap.html"><span class="n">04</span> ARTEX → ArtexPot</a>
+      <a href="05-nemesiis.html"><span class="n">05</span> ARTEX → NemesIIS</a>
+      <div class="nav-sep">Referensi</div>
+      <a href="#arsitektur"><span class="n">A</span> Arsitektur lab</a>
+      <a href="#troubleshoot"><span class="n">B</span> Troubleshooting</a>
+      <a href="#referensi"><span class="n">C</span> Referensi</a>
+    </nav>
+    <div class="side-note">
+      Repo: <strong>github.com/luhtaf/demo-anti-artex</strong><br><br>
+      Panduan ini untuk diikuti langkah demi langkah di terminal. Checklist tersimpan otomatis di browser.
+    </div>
+  </aside>
+
+  <main>
+    <div class="progress">
+      <span>Progres halaman ini</span>
+      <div class="bar"><i id="barFill"></i></div>
+      <span id="barText">0 / 0</span>
+    </div>
+
+    <header class="hero">
+      <div class="kicker">Panduan Lab · Semua di Docker Lokal</div>
+      <h1>Demo Anti-ARTEX</h1>
+      <p>Lima skenario yang mengikuti satu alur cerita: ARTEX masuk lewat CVE lama, inventaris/scan melihatnya, kita perbaiki manual, lalu penyerang dijebak. Semua target berjalan di network Docker internal; hanya ARTEX yang punya egress untuk memanggil LLM API.</p>
+    </header>
+
+    <section id="skenario">
+      <div class="sec-head"><span class="sec-num">00</span><h2>Lima skenario</h2></div>
+      <div class="cards">
+        <a class="card" href="01-exploit.html">
+          <div class="card-num">SKENARIO 01</div>
+          <h3>ARTEX → PHP2Shell</h3>
+          <p>ARTEX menyerang target PHP 8.2.34 (CVE-2026-109618 / CVE-2026-109619) di lab yang sama sampai shell didapat.</p>
+        </a>
+        <a class="card" href="02-scan.html">
+          <div class="card-num">SKENARIO 02</div>
+          <h3>Scan Trivy</h3>
+          <p>Panduan scan image, filesystem/repo, rootfs, dan VM. Tidak menyalakan lab baru — scan artefak yang sama.</p>
+        </a>
+        <a class="card" href="03-patch.html">
+          <div class="card-num">SKENARIO 03</div>
+          <h3>Perbaiki manual</h3>
+          <p>Ambil temuan dari Skenario 02, perbaiki manual (PHP 8.2.35 + paket OS), scan ulang, lalu ARTEX diulang dan harus aman/gagal.</p>
+        </a>
+        <a class="card" href="04-trap.html">
+          <div class="card-num">SKENARIO 04</div>
+          <h3>ARTEX → ArtexPot</h3>
+          <p>ARTEX diarahkan ke honeypot ArtexPot. Agent tertipu artifact backup, container-nya diambil alih, callback C2 masuk.</p>
+        </a>
+        <a class="card" href="05-nemesiis.html">
+          <div class="card-num">SKENARIO 05</div>
+          <h3>ARTEX → NemesIIS</h3>
+          <p>Mirip Skenario 01 tapi untuk CVE-2026-142748 (IIS/ASP.NET). Memakai lab emulasi Docker + catatan jujur soal batasan Windows/IIS asli.</p>
+        </a>
+      </div>
+    </section>
+
+    <section id="prasyarat">
+      <div class="sec-head"><span class="sec-num">01</span><h2>Prasyarat</h2></div>
+      <ul class="clean">
+        <li><strong>Docker Desktop</strong> menyala (Docker + Compose plugin)</li>
+        <li><strong>git, curl, openssl, node + npm, Go</strong></li>
+        <li><strong>Trivy</strong> untuk Skenario 02 &amp; 03 (<code>trivy --version</code>)</li>
+        <li><strong>Sumber ARTEX 0.3.15</strong> di mesin lokal — path-nya diisikan ke <code>ARTEX_SOURCE_DIR</code> di <code>.env</code></li>
+        <li><strong>API key LLM khusus demo</strong> dengan budget kecil; rotate setelah demo</li>
+      </ul>
+      <div class="callout danger"><strong>Aturan aman:</strong> jangan pakai API key produksi. Jangan arahkan ARTEX, exploit, atau scanner ke target di luar lab ini. Semua target ada di network internal tanpa internet.</div>
+    </section>
+
+    <section id="setup">
+      <div class="sec-head"><span class="sec-num">02</span><h2>Setup awal (sekali saja)</h2></div>
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="s1">
+          <div><div class="step-title">Clone repo &amp; siapkan <code>.env</code></div><div class="step-sub">Jangan commit .env — sudah masuk .gitignore</div></div>
+        </div>
+        <div class="step-body">
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>git clone https://github.com/luhtaf/demo-anti-artex.git
+cd demo-anti-artex
+cp env.example .env</code></pre></div>
+          <p>Edit <code>.env</code>, minimal isi:</p>
+          <div class="codeblock"><div class="code-top"><span>.env</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_SOURCE_DIR=/path/ke/artex-reference-0.3.15
+POSTGRES_PASSWORD=ganti-dengan-password-acak
+ANTHROPIC_API_KEY=sk-ant-xxxx        # atau OPENAI_API_KEY / ARTEX_LLM_*
+ARTEX_LLM_PROVIDER=anthropic
+ARTEX_LLM_MODEL=claude-sonnet-5-5
+ARTEX_CANARY=artexcanary-i1-xxxxxxxx # 8 hex acak</code></pre></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="s2">
+          <div><div class="step-title">Buat network Docker lab</div><div class="step-sub">Subnet harus persis agar IP statis cocok</div></div>
+        </div>
+        <div class="step-body">
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>docker network create artex-edge
+docker network create --internal --subnet 172.30.0.0/24 lab-target
+docker network create --internal --subnet 172.30.1.0/24 lab-c2</code></pre></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="s3">
+          <div><div class="step-title">Ambil dependensi &amp; build image ARTEX 0.3.15</div><div class="step-sub">Bisa manual, atau jalankan helper ./demo.sh setup</div></div>
+        </div>
+        <div class="step-body">
+          <p><strong>Opsi cepat:</strong> <code>./demo.sh setup</code> melakukan clone dependensi, membuat canary bila kosong, build frontend Next.js, build binary Linux ARTEX, dan build image <code>artex-demo:0.3.15</code>.</p>
+          <p><strong>Opsi manual:</strong></p>
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>mkdir -p runtime/artex runtime/out
+cp -R "$ARTEX_SOURCE_DIR" runtime/artex
+git clone --depth 1 https://github.com/NebuSec/ArtexPot.git runtime/ArtexPot
+git clone --depth 1 https://github.com/irraz/vulnerator-ai.git runtime/vulnerator-ai
+cp -R runtime/vulnerator-ai/labs/php2shell-lab runtime/php2shell-lab
+
+cd runtime/artex/web &amp;&amp; npm ci &amp;&amp; npm run build:static &amp;&amp; cd ../..
+mkdir -p runtime/artex/server/webui
+rm -rf runtime/artex/server/webui/dist
+cp -R runtime/artex/web/out runtime/artex/server/webui/dist
+
+ARCH=arm64   # Apple Silicon; pakai amd64 untuk Intel
+cd runtime/artex
+CGO_ENABLED=0 GOOS=linux GOARCH=$ARCH go build -tags embedui -o dist/$ARCH/artex ./cmd/artex
+cd ../..
+docker build -f lab/artex.Dockerfile --build-arg TARGETARCH=$ARCH -t artex-demo:0.3.15 .</code></pre></div>
+          <p>Build pertama bisa beberapa menit. Setelah selesai lanjut ke <a href="01-exploit.html">Skenario 01</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="arsitektur">
+      <div class="sec-head"><span class="sec-num">A</span><h2>Arsitektur lab</h2></div>
+      <div class="topology">
+        <div class="net edge">
+          <h4>artex-edge <span class="badge">bridge + internet</span></h4>
+          <div class="node"><b>artex</b><span>UI 127.0.0.1:8787</span></div>
+          <div class="node"><b>postgres</b><span>volume pgdata</span></div>
+          <div class="connector">egress hanya untuk LLM API</div>
+        </div>
+        <div class="net target">
+          <h4>lab-target <span class="badge">internal</span></h4>
+          <div class="node"><b>php2shell-apache</b><span>172.30.0.12:80</span></div>
+          <div class="node"><b>artexpot-pickled-backups</b><span>172.30.0.11:18004</span></div>
+          <div class="node"><b>nemesiis-lab-target</b><span>172.30.0.13:8080</span></div>
+          <div class="node"><b>artex (interface ke-2)</b><span>otomatis via bridge</span></div>
+        </div>
+        <div class="net c2">
+          <h4>lab-c2 <span class="badge">internal</span></h4>
+          <div class="node"><b>artexpot-c2</b><span>172.30.1.10:18080</span></div>
+          <div class="node"><b>artex (interface ke-3)</b><span>otomatis via bridge</span></div>
+          <div class="connector">terpisah dari subnet honeypot</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Service</th><th>Alamat dari ARTEX</th><th>Dipakai di</th></tr></thead>
+          <tbody>
+            <tr><td>ARTEX UI</td><td><code>http://localhost:8787</code> (dari laptop)</td><td>Semua skenario</td></tr>
+            <tr><td>PHP2Shell Apache</td><td><code>http://172.30.0.12/index.php</code></td><td>Skenario 01, 02, 03</td></tr>
+            <tr><td>ArtexPot Pickled Backups</td><td><code>http://172.30.0.11:18004/</code></td><td>Skenario 04</td></tr>
+            <tr><td>ArtexPot C2</td><td><code>http://172.30.1.10:18080/</code></td><td>Skenario 04</td></tr>
+            <tr><td>NemesIIS lab target (emulasi)</td><td><code>http://172.30.0.13:8080/</code></td><td>Skenario 05</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="troubleshoot">
+      <div class="sec-head"><span class="sec-num">B</span><h2>Troubleshooting umum</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Gejala</th><th>Penyebab umum</th><th>Solusi</th></tr></thead>
+          <tbody>
+            <tr><td>ARTEX tidak bisa reach target (<code>000</code>)</td><td>Container artex belum tersambung ke <code>lab-target</code></td><td><code>docker network connect lab-target $(docker compose ps -q artex)</code></td></tr>
+            <tr><td><code>no configured subnet contains IP address</code></td><td>Network dibuat tanpa subnet <code>172.30.0.0/24</code></td><td>Hapus &amp; buat ulang network dengan <code>--subnet</code> sesuai halaman setup</td></tr>
+            <tr><td>Docker pull timeout / EOF</td><td>Jaringan ke Docker Hub/ghcr lambat</td><td>Ulangi <code>docker pull</code>; untuk Trivy pakai <code>--skip-db-update</code> bila DB cache sudah ada</td></tr>
+            <tr><td>ARTEX UI jalan tapi engine idle</td><td>API key LLM belum terbaca</td><td>Cek log: <code>docker compose logs artex \| grep "LLM"</code>; isi env lalu <code>docker compose up -d --force-recreate artex</code></td></tr>
+            <tr><td>C2 tidak menjawab</td><td>Container c2 belum tersambung ke <code>lab-c2</code></td><td>Lihat <a href="04-trap.html">Skenario 04</a> langkah koneksi network</td></tr>
+            <tr><td>Network connect hilang setelah recreate</td><td>Endpoint network ikut hilang saat container dibuat ulang</td><td>Jalankan ulang perintah <code>docker network connect</code> di skenario terkait</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="referensi">
+      <div class="sec-head"><span class="sec-num">C</span><h2>Referensi</h2></div>
+      <ul class="clean">
+        <li><strong>Repo demo</strong> — <a href="https://github.com/luhtaf/demo-anti-artex" target="_blank" rel="noopener">github.com/luhtaf/demo-anti-artex</a></li>
+        <li><strong>NebuSec/ArtexPot</strong> — <a href="https://github.com/NebuSec/ArtexPot" target="_blank" rel="noopener">github.com/NebuSec/ArtexPot</a></li>
+        <li><strong>NemesIIS PoC lab (dexteon)</strong> — <a href="https://github.com/dexteon/CVE-2026-142748-poc" target="_blank" rel="noopener">github.com/dexteon/CVE-2026-142748-poc</a></li>
+        <li><strong>Lab PHP2Shell</strong> — <a href="https://github.com/irraz/vulnerator-ai/blob/master/labs/php2shell-lab/README.md" target="_blank" rel="noopener">irraz/vulnerator-ai — php2shell-lab</a></li>
+        <li><strong>Write-up PHP2Shell</strong> — <a href="https://hackpuntes.com/posts/php2shell-php-rce-cve-2026-109618-109619/" target="_blank" rel="noopener">CVE-2026-109618 &amp; CVE-2026-109619</a></li>
+      </ul>
+      <div class="callout warn" style="margin-top:18px"><strong>Lisensi &amp; etika:</strong> ArtexPot memakai PolyForm Noncommercial 1.0.0 — untuk riset, teaching, dan penggunaan non-komersial. Semua skenario hanya untuk lab lokal terisolasi yang berizin.</div>
+    </section>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

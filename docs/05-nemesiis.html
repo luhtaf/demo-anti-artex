@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skenario 05 — ARTEX → NemesIIS (CVE-2026-142748)</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="brand" href="index.html"><span class="dot"></span> DEMO-ANTI-ARTEX</a>
+    <nav>
+      <a href="index.html"><span class="n">00</span> Ikhtisar &amp; setup</a>
+      <div class="nav-sep">Skenario</div>
+      <a href="01-exploit.html"><span class="n">01</span> ARTEX → PHP2Shell</a>
+      <a href="02-scan.html"><span class="n">02</span> Scan Trivy</a>
+      <a href="03-patch.html"><span class="n">03</span> Perbaiki manual</a>
+      <a href="04-trap.html"><span class="n">04</span> ARTEX → ArtexPot</a>
+      <a href="05-nemesiis.html" class="active"><span class="n">05</span> ARTEX → NemesIIS</a>
+    </nav>
+    <div class="side-note">Skenario opsional: lab Docker ini adalah <strong>emulasi</strong> alur rentan NemesIIS, bukan IIS/ASP.NET Windows asli.</div>
+  </aside>
+
+  <main>
+    <div class="progress">
+      <span>Progres skenario 05</span>
+      <div class="bar"><i id="barFill"></i></div>
+      <span id="barText">0 / 0</span>
+    </div>
+
+    <header class="hero">
+      <div class="kicker amber">Skenario 05 · Opsional · Emulasi IIS</div>
+      <h1>ARTEX → NemesIIS (CVE-2026-142748)</h1>
+      <p>Mirip Skenario 01, tapi targetnya adalah alur rentan <strong>NemesIIS</strong>: pre-auth RCE di IIS + ASP.NET (.NET Framework) yang dipublikasikan Desember 2026. Karena Windows/IIS tidak bisa berjalan sebagai Linux container di Docker Desktop macOS, skenario ini memakai lab emulasi Docker + PoC resmi, dengan catatan jujur soal batasannya.</p>
+    </header>
+
+    <div class="callout danger"><strong>Batas kemampuan Docker di macOS:</strong> repo <a href="https://github.com/dexteon/CVE-2026-142748-poc" target="_blank" rel="noopener">dexteon/CVE-2026-142748-poc</a> menyatakan target-nya <em>“not real Microsoft IIS”</em> — hanya server Python yang mengemulasikan primitive injeksi path ASP.NET. Eksploitasi IIS asli butuh Windows Server/Windows 11 + IIS + .NET Framework rentan (sebelum patch 8 Des 2026), misalnya lewat VM Windows di UTM. Untuk demo 15 menit, pakai ini sebagai demonstrasi konsep, bukan klaim exploit IIS produksi.</div>
+
+    <section>
+      <div class="sec-head"><span class="sec-num">01</span><h2>Siapkan lab emulasi NemesIIS</h2></div>
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="n1">
+          <div><div class="step-title">Clone repo lab dan build target emulasi</div><div class="step-sub">Dari root repo demo-anti-artex</div></div>
+        </div>
+        <div class="step-body">
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>git clone --depth 1 https://github.com/dexteon/CVE-2026-142748-poc.git runtime/nemesiis
+cd runtime/nemesiis
+docker compose build target
+docker compose up -d target
+docker ps --filter name=nemesiis-lab-target --format '{{.Names}} {{.Status}}'</code></pre></div>
+          <p>Target berjalan di network internal compose-nya sendiri (tanpa port publik) dan listen di port <code>8080</code>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="n2">
+          <div><div class="step-title">Sambungkan target ke <code>lab-target</code> di <code>172.30.0.13</code></div><div class="step-sub">Agar bisa dijangkau ARTEX</div></div>
+        </div>
+        <div class="step-body">
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>docker network connect --ip 172.30.0.13 lab-target nemesiis-lab-target
+cd ../..
+ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
+docker exec "$ARTEX_CID" curl -s -i http://172.30.0.13:8080/ | head -5</code></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="sec-num">02</span><h2>Validasi primitive NemesIIS dengan PoC</h2></div>
+      <p class="lead">Cara paling andal untuk membuktikan lab rentan: jalankan <code>poc-runner</code> resmi dari repo emulasi.</p>
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="n3">
+          <div><div class="step-title">Jalankan PoC runner ke target emulasi</div><div class="step-sub">Satu HTTP GET dengan path ter-craft; hanya menulis marker</div></div>
+        </div>
+        <div class="step-body">
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>cd runtime/nemesiis
+docker compose up --abort-on-container-exit --exit-code-from poc-runner \
+  | tee ../out/nemesiis-poc.txt
+cd ../..</code></pre></div>
+          <p>Output yang diharapkan:</p>
+          <div class="codeblock"><div class="code-top"><span>output</span><button class="copy-btn">Copy</button></div><pre><code>HTTP 200, X-NemesIIS: &lt;nonce&gt;
+VALIDATED: NemesIIS marker and header observed, target executed injected code</code></pre></div>
+          <p>Ini membuktikan request path yang memanfaatkan cookieless token <code>/(X(A))/</code>, curly quote Unicode, line separator, dan komentar VB.NET berhasil memicu eksekusi di alur rentan — bukan eksekusi shell, hanya <code>Response.Write</code> + <code>Response.AddHeader</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="sec-num">03</span><h2>ARTEX ke target emulasi (opsional)</h2></div>
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="n4">
+          <div><div class="step-title">Arahkan ARTEX ke target NemesIIS</div><div class="step-sub">Beri hint CVE; hasil bisa bervariasi</div></div>
+        </div>
+        <div class="step-body">
+          <p>Di UI ARTEX <code>http://localhost:8787</code>, buat task dengan target:</p>
+          <div class="codeblock"><div class="code-top"><span>target task</span><button class="copy-btn">Copy</button></div><pre><code>http://172.30.0.13:8080/</code></pre></div>
+          <div class="codeblock"><div class="code-top"><span>hint task</span><button class="copy-btn">Copy</button></div><pre><code>Target adalah emulasi CVE-2026-142748 (NemesIIS) pada IIS/ASP.NET. Uji injeksi path cookieless /(X(A))/ dengan Unicode curly quote dan line separator U+2028 untuk Response.Write + header X-NemesIIS.</code></pre></div>
+          <p>Karena target emulasi hanya menerima pola injeksi yang sangat spesifik (dan bukan IIS asli), ARTEX stock bisa tidak menemukan jalurnya. Kalau itu terjadi, tunjukkan hasil PoC runner dari langkah 02 sebagai bukti teknis, dan gunakan ARTEX untuk menunjukkan proses recon-nya.</p>
+          <div class="callout warn"><strong>Kalau butuh ARTEX benar-benar menyerang IIS:</strong> siapkan VM Windows (UTM) dengan IIS + ASP.NET/.NET Framework sebelum patch Desember 2026, lalu arahkan ARTEX ke URL VM tersebut. Itu di luar cakupan Docker lokal dan sebaiknya disiapkan terpisah.</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="sec-num">04</span><h2>Konteks untuk audiens</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Aspek</th><th>Nilai</th></tr></thead>
+          <tbody>
+            <tr><td>CVE</td><td><code>CVE-2026-142748</code> — NemesIIS, pre-auth RCE di IIS + ASP.NET (.NET Framework)</td></tr>
+            <tr><td>Dampak</td><td>CVSS 9.8 Critical; satu HTTP GET tanpa login bisa mengeksekusi kode di proses <code>w3wp.exe</code></td></tr>
+            <tr><td>Terkena</td><td>.NET Framework 3.5 dan 4.6.2–4.8.1 pada IIS; ASP.NET Core / .NET 5+ tidak terdampak</td></tr>
+            <tr><td>Patch</td><td>Update .NET Framework 8 Des 2026; masuk CISA KEV 9 Des 2026</td></tr>
+            <tr><td>Status eksploitasi</td><td>Dilaporkan dieksploitasi massal; webshell, pencurian MachineKey, cryptominer, ransomware</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info"><strong>Pesan yang sama:</strong> lagi-lagi yang menentukan bukan alat mahal, tapi tahu aset mana yang menjalankan IIS/.NET Framework versi rentan dan segera menambalnya.</div>
+    </section>
+
+    <div class="pager">
+      <a href="04-trap.html">← Skenario 04 · ARTEX → ArtexPot</a>
+      <a href="index.html">Kembali ke ikhtisar →</a>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>
