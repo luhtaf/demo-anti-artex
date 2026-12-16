@@ -92,15 +92,27 @@ If the network is slow and the Trivy DB is already cached, append `--skip-db-upd
 
 A direct continuation of Scenarios 01 + 02 on the same lab. The manual guide is in `docs/03-patch.html`:
 
-1. Build the patched target image:
+1. Create `runtime/php2shell-lab/Dockerfile.patched` in an editor. The version change lives in the Dockerfile, not in terminal commands:
    ```dockerfile
    FROM php:8.2.35-apache
    RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
    ```
-2. Change the `apache` service image in `runtime/php2shell-lab/docker-compose.yml`, run `docker compose up -d --force-recreate apache`, then `docker network connect --ip 172.30.0.12 lab-target php2shell-apache`.
-3. Verify the target reports `PHP 8.2.35`, re-scan with Trivy, then re-run the ARTEX task against the same target. Expected result: fails/is safe.
+2. Point the `apache` service in `runtime/php2shell-lab/docker-compose.yml` to that Dockerfile by replacing `image: php:8.2.34-apache` with:
+   ```yaml
+   build:
+     context: .
+     dockerfile: Dockerfile.patched
+   ```
+3. From the terminal, build and recreate without repeating the version:
+   ```bash
+   cd runtime/php2shell-lab
+   docker compose build apache
+   docker compose up -d --force-recreate apache
+   docker network connect --ip 172.30.0.12 lab-target php2shell-apache
+   ```
+4. Verify the target reports `PHP 8.2.35`, re-scan with Trivy, then re-run the ARTEX task against the same target. Expected result: fails/is safe.
 
-The `./demo.sh 3` shortcut is the lightweight version (tag change to `php:8.2.35-apache` only, no apt upgrade).
+The `./demo.sh 3` shortcut is the lightweight version (tag change only, no Dockerfile build).
 
 ### 04 · ARTEX → ArtexPot
 

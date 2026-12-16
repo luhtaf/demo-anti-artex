@@ -45,34 +45,33 @@
           <div><div class="step-title">Buat image target yang sudah dipatch</div><div class="step-sub">PHP 8.2.35 + apt-get upgrade untuk temuan paket OS/apache2</div></div>
         </div>
         <div class="step-body">
-          <p>Buat <code>Dockerfile.patched</code> di folder lab PHP2Shell:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>cat &gt; runtime/php2shell-lab/Dockerfile.patched &lt;&lt;'EOF'
-FROM php:8.2.35-apache
-RUN apt-get update &amp;&amp; apt-get upgrade -y &amp;&amp; rm -rf /var/lib/apt/lists/*
-EOF
-
-docker build -t php2shell-patched:8.2.35 \
-  -f runtime/php2shell-lab/Dockerfile.patched \
-  runtime/php2shell-lab</code></pre></div>
-          <p>Kalau tidak ingin build apt upgrade (lebih cepat, cukup patch PHP): langsung pakai <code>php:8.2.35-apache</code> di langkah berikutnya.</p>
+          <p>Buat file <code>runtime/php2shell-lab/Dockerfile.patched</code> lewat editor. Perubahan versi cukup dilakukan di baris <code>FROM</code> ini, bukan di perintah terminal:</p>
+          <div class="codeblock"><div class="code-top"><span>runtime/php2shell-lab/Dockerfile.patched</span><button class="copy-btn">Copy</button></div><pre><code>FROM php:8.2.35-apache
+RUN apt-get update &amp;&amp; apt-get upgrade -y &amp;&amp; rm -rf /var/lib/apt/lists/*</code></pre></div>
+          <p>Kalau ingin lebih cepat dan hanya mem-patch PHP, cukup pakai baris <code>FROM</code> saja tanpa baris <code>RUN apt-get upgrade</code>.</p>
           <div class="callout warn"><strong>Catatan:</strong> versi fixed PHP2Shell adalah <code>8.2.35</code>, <code>8.3.36</code>, <code>8.4.27</code>, atau <code>8.5.12</code>. Kita pakai 8.2.35 agar jalur upgrade-nya sama dengan 8.2.34.</div>
         </div>
       </div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="p2">
-          <div><div class="step-title">Ganti image di lab yang sama, recreate container</div><div class="step-sub">Container tetap <code>php2shell-apache</code>, IP tetap <code>172.30.0.12</code></div></div>
+          <div><div class="step-title">Arahkan compose ke Dockerfile.patched, build &amp; recreate container</div><div class="step-sub">Container tetap <code>php2shell-apache</code>, IP tetap <code>172.30.0.12</code></div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>sed -i.bak -E 's|image: php:[0-9.]+-apache|image: php2shell-patched:8.2.35|' \
-  runtime/php2shell-lab/docker-compose.yml
-rm -f runtime/php2shell-lab/docker-compose.yml.bak
-
-cd runtime/php2shell-lab
+          <p>Edit <code>runtime/php2shell-lab/docker-compose.yml</code> pada service <code>apache</code>:</p>
+          <div class="codeblock"><div class="code-top"><span>sebelum</span><button class="copy-btn">Copy</button></div><pre><code>  apache:
+    image: php:8.2.34-apache</code></pre></div>
+          <div class="codeblock"><div class="code-top"><span>sesudah</span><button class="copy-btn">Copy</button></div><pre><code>  apache:
+    build:
+      context: .
+      dockerfile: Dockerfile.patched</code></pre></div>
+          <p>Lalu build ulang dan recreate dari terminal tanpa menulis versi:</p>
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>cd runtime/php2shell-lab
+docker compose build apache
 docker compose up -d --force-recreate apache
 docker network connect --ip 172.30.0.12 lab-target php2shell-apache
 cd ../..</code></pre></div>
-          <p>Kalau memilih opsi ringan tanpa build, ganti <code>php2shell-patched:8.2.35</code> di perintah <code>sed</code> atas dengan <code>php:8.2.35-apache</code>.</p>
+          <p>Di UI ARTEX atau terminal lain, versi baru langsung terlihat berasal dari <code>Dockerfile.patched</code> yang baru diubah.</p>
         </div>
       </div>
     </section>
@@ -100,13 +99,13 @@ upload_progress 1</code></pre></div>
           <div><div class="step-title">Scan ulang dengan Trivy</div><div class="step-sub">Bandingkan dengan hasil Skenario 02</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>trivy image --severity CRITICAL,HIGH php2shell-patched:8.2.35 \
-  | tee runtime/out/trivy-image-8.2.35.txt
+          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>PATCHED_IMAGE=$(docker inspect -f '{{.Config.Image}}' php2shell-apache)
+trivy image --severity CRITICAL,HIGH "$PATCHED_IMAGE" \
+  | tee runtime/out/trivy-image-patched.txt
 
 # bandingkan ringkasan sebelum vs sesudah
-grep -E '^Total:' runtime/out/trivy-image-8.2.34.txt
-grep -E '^Total:' runtime/out/trivy-image-8.2.35.txt</code></pre></div>
-          <p>Kalau ada temuan yang tersisa, perbaiki sesuai kolom <strong>Fixed Version</strong> di output (atau pakai base image lebih baru) lalu build ulang. Kalau memakai opsi ringan <code>php:8.2.35-apache</code>, temuan base OS bisa masih mirip dengan versi lama; yang penting versi PHP sudah 8.2.35.</p>
+grep -H -E '^Total:' runtime/out/trivy-image-*.txt</code></pre></div>
+          <p>Kalau ada temuan yang tersisa, perbaiki sesuai kolom <strong>Fixed Version</strong> di output (atau ubah <code>FROM</code> di <code>Dockerfile.patched</code> ke base image lebih baru) lalu build ulang lewat <code>docker compose build apache</code>.</p>
           <p>Ingat catatan Skenario 02: PHP di image resmi dikompilasi dari source, jadi <code>CVE-2026-109618/109619</code> tidak dibaca Trivy dari metadata paket — bukti patch PHP2Shell di sini adalah versi PHP 8.2.35 + hasil ARTEX yang gagal.</p>
         </div>
       </div>
