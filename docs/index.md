@@ -92,9 +92,16 @@ LLM provider examples (pick one, remove the `#` prefix):
 # OPENAI_API_KEY=llama.cpp
 # ARTEX_LLM_BASE_URL=http://host.docker.internal:8080/v1
 # ARTEX_LLM_MODEL=local-model
+
+# --- 9router (local LLM gateway, OpenAI-compatible; default port 20128)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=<9router-api-key>                # or dummy if the gateway has no auth
+# ARTEX_LLM_BASE_URL=http://host.docker.internal:20128/v1
+# ARTEX_LLM_MODEL=<model-name-in-9router>         # match a model exposed by 9router
+# # If 9router runs on another host: ARTEX_LLM_BASE_URL=http://<9router-ip-or-domain>:20128/v1
 ```
 
-For DeepSeek/GLM and local OpenAI-compatible servers, the key goes in `OPENAI_API_KEY` because ARTEX uses the OpenAI format with a custom base URL. Because ARTEX runs inside Docker, use `host.docker.internal` to reach services on the host; if Ollama binds only to localhost, set `OLLAMA_HOST=0.0.0.0:11434` and restart. Local models need tool-calling support.
+For DeepSeek/GLM and local OpenAI-compatible servers, the key goes in `OPENAI_API_KEY` because ARTEX uses the OpenAI format with a custom base URL. Because ARTEX runs inside Docker, use `host.docker.internal` to reach services on the host (Ollama/LM Studio/vLLM/9router); if Ollama binds only to localhost, set `OLLAMA_HOST=0.0.0.0:11434` and restart. Local models need tool-calling support.
 
 ### 2. Create the lab Docker networks
 

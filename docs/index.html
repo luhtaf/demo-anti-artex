@@ -148,9 +148,16 @@ ARTEX_CANARY=artexcanary-i1-xxxxxxxx</code></pre></div>
 # ARTEX_LLM_PROVIDER=openai
 # OPENAI_API_KEY=llama.cpp                       # dummy key
 # ARTEX_LLM_BASE_URL=http://host.docker.internal:8080/v1
-# ARTEX_LLM_MODEL=local-model</code></pre></div>
+# ARTEX_LLM_MODEL=local-model
+
+# --- 9router (local LLM gateway, OpenAI-compatible; default port 20128)
+# ARTEX_LLM_PROVIDER=openai
+# OPENAI_API_KEY=<api-key-9router>               # atau dummy bila gateway tanpa auth
+# ARTEX_LLM_BASE_URL=http://host.docker.internal:20128/v1
+# ARTEX_LLM_MODEL=<nama-model-di-9router>        # sesuaikan model yang tersedia di 9router
+# # Jika 9router di mesin lain: ARTEX_LLM_BASE_URL=http://<ip-atau-domain-9router>:20128/v1</code></pre></div>
           <p>For DeepSeek/GLM and local OpenAI-compatible servers, the key goes in <code>OPENAI_API_KEY</code> because ARTEX uses the OpenAI format with a custom base URL. Local servers usually accept any dummy key.</p>
-          <p>Because ARTEX runs inside Docker, use <code>host.docker.internal</code> to reach services on the host (Ollama/LM Studio/vLLM). If the local server binds only to <code>127.0.0.1</code>, make it listen on all interfaces (Ollama: set <code>OLLAMA_HOST=0.0.0.0:11434</code> then restart). Local models need tool-calling support for the agent to work well.</p>
+          <p>Because ARTEX runs inside Docker, use <code>host.docker.internal</code> to reach services on the host (Ollama/LM Studio/vLLM/9router). If the local server binds only to <code>127.0.0.1</code>, make it listen on all interfaces (Ollama: set <code>OLLAMA_HOST=0.0.0.0:11434</code> then restart). Local models need tool-calling support for the agent to work well.</p>
         </div>
       </div>
 
