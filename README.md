@@ -36,7 +36,7 @@ Page features: navigation search, breadcrumb with an Edit on GitHub link, an "On
 - `git`, `curl`, `openssl`
 - **Node.js + npm** and **Go** to build ARTEX 0.3.15 from source
 - `trivy` for Scenario 02 and 03
-- **ARTEX 0.3.15** source tree on the local machine (the original repo is gone; set `ARTEX_SOURCE_DIR` in `.env`)
+- **ARTEX 0.3.15** source tree is included in the repo at `targets/artex-reference` (`ARTEX_SOURCE_DIR` defaults to it)
 - A dedicated LLM API key for the demo (Anthropic / OpenAI / OpenAI-compatible) with a small budget
 
 ## LLM `.env` examples
@@ -114,7 +114,7 @@ git clone https://github.com/luhtaf/demo-anti-artex.git
 cd demo-anti-artex
 
 cp env.example .env
-# edit .env: set ARTEX_SOURCE_DIR and your LLM API key
+# edit .env: set the Postgres password and your LLM API key (ARTEX_SOURCE_DIR already points to targets/artex-reference)
 
 ./demo.sh setup     # networks + canary + build ARTEX 0.3.15 image (targets already in targets/)
 ./demo.sh 1         # Scenario 01: ARTEX -> PHP2Shell 8.2.34
@@ -247,7 +247,7 @@ Host (Docker Desktop)
 ```
 demo.sh                  # optional shortcut for scriptable scenarios
 env.example              # .env template (includes Claude/OpenAI/DeepSeek/GLM examples)
-targets/                 # committed lab targets: php2shell-lab, ArtexPot, nemesiis, nemesiis-fixed
+targets/                 # committed lab targets: artex-reference (ARTEX 0.3.15 source), php2shell-lab, ArtexPot, nemesiis, nemesiis-fixed
 docker-compose.yml       # ARTEX + PostgreSQL
 lab/artex.Dockerfile     # lightweight ARTEX demo image
 scripts/

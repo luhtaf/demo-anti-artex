@@ -14,8 +14,12 @@ if [ ! -f "$ROOT/.env" ]; then
   exit 1
 fi
 
-[ -n "$ARTEX_SOURCE_DIR" ] || die "ARTEX_SOURCE_DIR kosong di .env. Isi dengan path folder sumber ARTEX 0.3.15."
-[ -d "$ARTEX_SOURCE_DIR" ] || die "ARTEX_SOURCE_DIR tidak ditemukan: $ARTEX_SOURCE_DIR"
+# Resolve relative ARTEX_SOURCE_DIR against repo root
+case "$ARTEX_SOURCE_DIR" in
+  /*) ;;
+  *) ARTEX_SOURCE_DIR="$ROOT/$ARTEX_SOURCE_DIR" ;;
+esac
+[ -d "$ARTEX_SOURCE_DIR" ] || die "ARTEX_SOURCE_DIR tidak ditemukan: $ARTEX_SOURCE_DIR (default repo: targets/artex-reference)"
 
 if [ "$POSTGRES_PASSWORD" = "change-me-please" ]; then
   warn "POSTGRES_PASSWORD masih default (change-me-please). Aman untuk lab lokal, tapi sebaiknya diganti."

@@ -81,7 +81,7 @@
         <li><strong>Docker Desktop</strong> running (Docker + Compose plugin)</li>
         <li><strong>git, curl, openssl, node + npm, Go</strong></li>
         <li><strong>Trivy</strong> for Scenario 02 &amp; 03 (<code>trivy --version</code>)</li>
-        <li><strong>ARTEX 0.3.15 source</strong> on the local machine: set the path in <code>ARTEX_SOURCE_DIR</code> in <code>.env</code></li>
+        <li><strong>ARTEX 0.3.15 source</strong> included in the repo at <code>targets/artex-reference</code> (<code>ARTEX_SOURCE_DIR</code> defaults to it)</li>
         <li><strong>Dedicated demo LLM API key</strong> with a small budget; rotate after the demo</li>
       </ul>
       <div class="callout danger"><strong>Safety rule:</strong> never use production API keys. Never point ARTEX, exploits, or scanners at targets outside this lab. All targets live on internal networks without internet access.</div>
@@ -99,7 +99,7 @@
 cd demo-anti-artex
 cp env.example .env</code></pre></div>
           <p>Edit <code>.env</code> and set at minimum:</p>
-          <div class="codeblock"><div class="code-top"><span>.env</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_SOURCE_DIR=/path/to/artex-reference-0.3.15
+          <div class="codeblock"><div class="code-top"><span>.env</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_SOURCE_DIR=targets/artex-reference
 POSTGRES_PASSWORD=change-me-please
 ARTEX_CANARY=artexcanary-i1-xxxxxxxx</code></pre></div>
           <p>ARTEX reads only <code>ANTHROPIC_API_KEY</code> (Claude) or <code>OPENAI_API_KEY</code> (OpenAI and OpenAI-compatible providers such as DeepSeek/GLM). Examples below are intentionally commented; pick one provider and remove the leading <code>#</code>:</p>
@@ -181,7 +181,7 @@ docker network create --internal --subnet 172.30.1.0/24 lab-c2</code></pre></div
           <div><div class="step-title">Get dependencies &amp; build ARTEX 0.3.15 image</div><div class="step-sub">Run manually, or use the helper ./demo.sh setup</div></div>
         </div>
         <div class="step-body">
-          <p><strong>Fast option:</strong> <code>./demo.sh setup</code> creates the networks, generates the canary if empty, builds the Next.js frontend, builds the Linux ARTEX binary, and builds image <code>artex-demo:0.3.15</code>. Lab targets are already in the repo under <code>targets/</code> (no clone needed).</p>
+          <p><strong>Fast option:</strong> <code>./demo.sh setup</code> creates the networks, generates the canary if empty, builds the Next.js frontend, builds the Linux ARTEX binary, and builds image <code>artex-demo:0.3.15</code>. ARTEX 0.3.15 source and all lab targets are already in the repo under <code>targets/</code> (no clone needed).</p>
           <p><strong>Manual option:</strong></p>
           <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>mkdir -p runtime/artex runtime/out
 cp -R "$ARTEX_SOURCE_DIR" runtime/artex

@@ -20,7 +20,7 @@ Five scenarios in one storyline: ARTEX gets in through an old CVE, inventory/sca
 - `git`, `curl`, `openssl`
 - Node.js + npm and Go to build ARTEX 0.3.15 from source
 - `trivy` for Scenarios 02 & 03
-- ARTEX 0.3.15 source tree on the local machine (`ARTEX_SOURCE_DIR` in `.env`)
+- ARTEX 0.3.15 source tree included in the repo at `targets/artex-reference` (`ARTEX_SOURCE_DIR` defaults to it)
 - Dedicated demo LLM API key with a small budget (rotate after the session)
 
 > Safety rule: never use production API keys. Never point ARTEX, exploits, or scanners at targets outside this lab. All targets live on internal networks without internet access.
@@ -38,7 +38,7 @@ cp env.example .env
 Edit `.env`, at minimum set `ARTEX_SOURCE_DIR`, the Postgres password, the LLM API key, and the canary:
 
 ```env
-ARTEX_SOURCE_DIR=/path/to/artex-reference-0.3.15
+ARTEX_SOURCE_DIR=targets/artex-reference
 POSTGRES_PASSWORD=change-me-please
 ARTEX_CANARY=artexcanary-i1-xxxxxxxx
 ```

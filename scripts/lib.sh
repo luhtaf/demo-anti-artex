@@ -11,7 +11,7 @@ if [ -f "$ROOT/.env" ]; then
   set +a
 fi
 
-: "${ARTEX_SOURCE_DIR:=}"
+: "${ARTEX_SOURCE_DIR:=$ROOT/targets/artex-reference}"
 : "${POSTGRES_PASSWORD:=change-me-please}"
 : "${ARTEXPOT_HONEYPOT_IP:=172.30.0.11}"
 : "${ARTEXPOT_C2_IP:=172.30.1.10}"

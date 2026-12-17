@@ -4,6 +4,7 @@ Lab target sources used by the demo scenarios, committed here so the repo does n
 
 | Folder | Source | Used in |
 |---|---|---|
+| `artex-reference/` | Backup of ARTEX 0.3.15 source (Hinln/ARTEX, AGPL-3.0, see `LICENSE`) | Build image ARTEX for all scenarios |
 | `php2shell-lab/` | `irraz/vulnerator-ai` → `labs/php2shell-lab` | Scenarios 01, 02, 03 |
 | `ArtexPot/` | `NebuSec/ArtexPot` (PolyForm Noncommercial 1.0.0, see `LICENSE`) | Scenario 04 |
 | `nemesiis/` | `dexteon/CVE-2026-142748-poc` (NemesIIS emulation lab) | Scenario 05 |
