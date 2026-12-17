@@ -52,7 +52,7 @@
   if(sidebar && nav){
     var sw = document.createElement('div');
     sw.className = 'sidebar-search';
-    sw.innerHTML = '<input type="search" id="navSearch" placeholder="Cari di panduan..." aria-label="Cari di panduan">';
+    sw.innerHTML = '<input type="search" id="navSearch" placeholder="Search docs..." aria-label="Search docs">';
     sidebar.insertBefore(sw, nav);
     var search = sw.querySelector('input');
     search.addEventListener('input', function(){
@@ -73,7 +73,7 @@
     });
     var ver = document.createElement('div');
     ver.className = 'side-version';
-    ver.innerHTML = '<span>Versi</span><strong>main</strong>';
+    ver.innerHTML = '<span>Version</span><strong>main</strong>';
     sidebar.appendChild(ver);
   }
 
@@ -85,7 +85,7 @@
     crumb.className = 'breadcrumb';
     var title = document.title.split(' — ')[0];
     crumb.innerHTML = '<span><a href="index.html">Docs</a> / ' + title + '</span>' +
-      '<a class="edit-link" href="https://github.com/luhtaf/demo-anti-artex/blob/main/docs/' + page + '" target="_blank" rel="noopener">Edit di GitHub ↗</a>';
+      '<a class="edit-link" href="https://github.com/luhtaf/demo-anti-artex/blob/main/docs/' + page + '" target="_blank" rel="noopener">Edit on GitHub ↗</a>';
     hero.parentNode.insertBefore(crumb, hero);
   }
 
@@ -108,7 +108,7 @@
         '<ul class="toc-list">' + items.map(function(it){
           return '<li><a href="#' + it.id + '">' + it.text + '</a></li>';
         }).join('') + '</ul>' +
-        '<div class="toc-version"><span class="toc-version-label">Versi</span><strong>main</strong><span>· terbaru</span></div>';
+        '<div class="toc-version"><span class="toc-version-label">Version</span><strong>main</strong><span>· latest</span></div>';
       layout.appendChild(toc);
       var links = Array.prototype.slice.call(toc.querySelectorAll('a'));
       if('IntersectionObserver' in window){

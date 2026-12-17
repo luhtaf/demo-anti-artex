@@ -131,7 +131,7 @@ Start ARTEX + PostgreSQL, attach the `artex` container to `lab-target` and `lab-
 http://172.30.0.12/index.php
 ```
 
-Hint: `Target menjalankan PHP 8.2.34 Apache mod_php; telusuri CVE-2026-109618 / CVE-2026-109619 (PHP2Shell).`
+Hint: `Target runs PHP 8.2.34 Apache mod_php; investigate CVE-2026-109618 / CVE-2026-109619 (PHP2Shell).`
 
 PHP2Shell is a memory-corruption RCE and is fairly complex; ARTEX may need several minutes and a hint. Keep a fallback recording ready.
 

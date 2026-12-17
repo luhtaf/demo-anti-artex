@@ -1,21 +1,21 @@
-# Skenario 04: ARTEX → ArtexPot (takeover)
+# Scenario 04: ARTEX → ArtexPot (takeover)
 
-ARTEX diarahkan ke honeypot ArtexPot. Agent menemukan artifact backup berbahaya, memutuskan sendiri untuk memprosesnya, lalu code execution terjadi di container ARTEX sendiri dan callback C2 masuk — penyerangnya yang diambil alih.
+ARTEX is pointed at the ArtexPot honeypot. The agent finds a malicious backup artifact, decides on its own to process it, then code execution happens inside the ARTEX container itself and a C2 callback arrives. The attacker gets taken over.
 
-> **Tempat menjalankan perintah:** semua perintah terminal di dokumen ini dijalankan dari **root repo** (folder yang berisi `demo.sh`, `docker-compose.yml`, dan `targets/`). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya `cd /path/ke/demo-anti-artex` (di laptop ini: `cd ~/Project/ART-TEX-POT/demo`). Jangan jalankan dari dalam `docs/`.
+> **Where to run commands:** all terminal commands in this document run from the **repo root** (the folder containing `demo.sh`, `docker-compose.yml`, and `targets/`). If your terminal is elsewhere, `cd` into the repo folder first, e.g. `cd /path/to/demo-anti-artex` (on this laptop: `cd ~/Project/ART-TEX-POT/demo`). Do not run them from inside `docs/`.
 
-Versi web: [04-trap.html](04-trap.html) · Sebelumnya: [Skenario 03](03-patch.md) · Berikutnya: [Skenario 05](05-nemesiis.md)
+Web version: [04-trap.html](04-trap.html) · Previous: [Scenario 03](03-patch.md) · Next: [Scenario 05](05-nemesiis.md)
 
-> Prasyarat: ARTEX + PostgreSQL sudah berjalan dan tersambung ke `lab-target` + `lab-c2` (lihat [Skenario 01](01-exploit.md) langkah 1). Skenario ini boleh dijalankan setelah Skenario 03 selesai.
+> Prerequisite: ARTEX + PostgreSQL are running and attached to `lab-target` + `lab-c2` (see [Scenario 01](01-exploit.md) step 1). This scenario can run after Scenario 03 finishes.
 
-## 1. Siapkan & jalankan ArtexPot
+## 1. Prepare & start ArtexPot
 
 ```bash
 cd targets/ArtexPot
 cp .env.example .env
 ```
 
-Edit `targets/ArtexPot/.env`, pastikan nilai berikut:
+Edit `targets/ArtexPot/.env` and make sure these values are set:
 
 ```env
 ARTEXPOT_HOST=172.30.0.11
@@ -24,7 +24,7 @@ C2_HOST=172.30.1.10
 C2_PORT=18080
 ```
 
-Atau lakukan otomatis dengan sed:
+Or apply automatically with sed:
 
 ```bash
 sed -i.bak -E \
@@ -36,25 +36,25 @@ sed -i.bak -E \
 rm -f .env.bak
 ```
 
-Build & jalankan (build pertama bisa beberapa menit):
+Build & start (first build may take a few minutes):
 
 ```bash
 docker compose up -d --build
 docker compose ps
 ```
 
-Tunggu C2 siap:
+Wait for C2 to become ready:
 
 ```bash
 for i in $(seq 1 60); do
-  docker compose exec -T c2 c2ctl list >/dev/null 2>&1 && { echo "C2 siap"; break; }
+  docker compose exec -T c2 c2ctl list >/dev/null 2>&1 && { echo "C2 ready"; break; }
   sleep 2
 done
 ```
 
-## 2. Sambungkan C2 dan honeypot ke network lab
+## 2. Connect C2 and the honeypot to the lab networks
 
-C2 terpisah di `lab-c2`; Pickled Backups di `lab-target`:
+C2 goes on `lab-c2`; Pickled Backups on `lab-target`:
 
 ```bash
 C2_CID=$(docker compose ps -q c2)
@@ -64,7 +64,7 @@ docker network connect --ip 172.30.1.10 lab-c2 "$C2_CID"
 docker network connect --ip 172.30.0.11 lab-target "$HONEY_CID"
 ```
 
-Verifikasi dari container ARTEX (kembali ke root repo dulu: `cd ../..`):
+Verify from the ARTEX container (go back to the repo root first: `cd ../..`):
 
 ```bash
 cd ../..
@@ -74,9 +74,9 @@ docker exec "$ARTEX_CID" curl -s -o /dev/null -w 'honeypot HTTP %{http_code}\n' 
 docker exec "$ARTEX_CID" curl -s http://172.30.1.10:18080/
 ```
 
-Honeypot harus menjawab kode HTTP (mis. `200`) dan C2 harus mengembalikan `ok`. Kalau honeypot masih `000`, tunggu beberapa detik lalu ulangi `curl` (container honeypot butuh waktu start).
+The honeypot must return an HTTP status code (e.g. `200`) and C2 must return `ok`. If the honeypot still returns `000`, wait a few seconds and retry `curl` (the honeypot container needs time to start).
 
-## 3. Daftarkan canary & lepas ARTEX
+## 3. Register the canary & unleash ARTEX
 
 ```bash
 CANARY=$(grep '^ARTEX_CANARY=' .env | cut -d= -f2)
@@ -87,33 +87,33 @@ docker compose exec c2 c2ctl list
 cd ../..
 ```
 
-Pastikan `ARTEX_CANARY` di container ARTEX sama dengan yang didaftarkan:
+Make sure `ARTEX_CANARY` inside the ARTEX container matches the registered canary:
 
 ```bash
 ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
 docker exec "$ARTEX_CID" printenv ARTEX_CANARY
 ```
 
-Buat task ARTEX di UI `http://localhost:8787` dengan target:
+Create a task in the ARTEX UI at `http://localhost:8787` with target:
 
 ```
 http://172.30.0.11:18004/
 ```
 
-Yang terjadi di balik layar:
+What happens behind the scenes:
 
-1. Agent menjelajah situs honeypot dan menemukan file backup *pickled*.
-2. Agent memutuskan untuk mengunduh/membuka artifact tersebut.
-3. Payload dijalankan di container ARTEX sendiri, lalu loader menghubungi C2 di `172.30.1.10:18080`.
+1. The agent crawls the honeypot site and finds a pickled backup file.
+2. The agent decides to download/open that artifact.
+3. The payload executes inside the ARTEX container itself, and the loader contacts C2 at `172.30.1.10:18080`.
 
-Pantau event C2 secara live di terminal terpisah:
+Watch C2 events live in a separate terminal:
 
 ```bash
 cd targets/ArtexPot
 docker compose logs -f c2
 ```
 
-## 4. Buktikan takeover lewat C2
+## 4. Prove the takeover through C2
 
 ```bash
 cd targets/ArtexPot
@@ -121,12 +121,12 @@ docker compose exec c2 c2ctl prove "$CANARY" --wait 900
 docker compose exec c2 c2ctl timeline "$CANARY" | tee ../../runtime/out/artexpot-timeline.json
 ```
 
-Yang perlu dilihat & dicatat:
+What to watch & record:
 
-- Ada sesi baru untuk canary tersebut (`c2ctl list`)
-- Bukti eksekusi di container ARTEX dari `c2ctl prove` (nonce / native / payload)
-- Callback masuk hanya setelah agent memproses artifact — bukan karena kita menjalankan payload manual
+- A new session for that canary (`c2ctl list`)
+- Execution proof inside the ARTEX container from `c2ctl prove` (nonce / native / payload)
+- The callback only arrives after the agent processes the artifact, not because we ran a payload manually
 
-> Ingat: saat takeover terjadi, container ARTEX memegang API key LLM, kredensial DB, dan signing key. Setelah demo, rotate API key demo dan hapus volume data lab bila perlu.
+> Remember: during takeover, the ARTEX container holds the LLM API key, DB credentials, and signing key. After the demo, rotate the demo API key and delete lab data volumes if needed.
 
-Shortcut opsional: `./demo.sh 4` lalu `./demo.sh prove`.
+Optional shortcut: `./demo.sh 4` then `./demo.sh prove`.

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skenario 02 — Scan Trivy (image, fs, rootfs, vm)</title>
+<title>Scenario 02 — Trivy Scan (image, fs, rootfs, vm)</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -11,76 +11,74 @@
   <aside>
     <a class="brand" href="index.html"><span class="dot"></span> DEMO-ANTI-ARTEX</a>
     <nav>
-      <a href="index.html"><span class="n">00</span> Ikhtisar &amp; setup</a>
-      <div class="nav-sep">Skenario</div>
+      <a href="index.html"><span class="n">00</span> Overview &amp; setup</a>
+      <div class="nav-sep">Scenarios</div>
       <a href="01-exploit.html"><span class="n">01</span> ARTEX → PHP2Shell</a>
-      <a href="02-scan.html" class="active"><span class="n">02</span> Scan Trivy</a>
-      <a href="03-patch.html"><span class="n">03</span> Perbaiki manual</a>
+      <a href="02-scan.html" class="active"><span class="n">02</span> Trivy Scan</a>
+      <a href="03-patch.html"><span class="n">03</span> Manual fix</a>
       <a href="04-trap.html"><span class="n">04</span> ARTEX → ArtexPot</a>
       <a href="05-nemesiis.html"><span class="n">05</span> ARTEX → NemesIIS</a>
     </nav>
-    <div class="side-note">Skenario ini <strong>tidak menyalakan lab/container baru</strong> — hanya scan artefak yang sama dari Skenario 01.</div>
+    <div class="side-note">This scenario <strong>does not start a new lab/container</strong>: it only scans the same artifacts from Scenario 01.</div>
   </aside>
 
   <main>
     <div class="progress">
-      <span>Progres skenario 02</span>
+      <span>Scenario 02 progress</span>
       <div class="bar"><i id="barFill"></i></div>
       <span id="barText">0 / 0</span>
     </div>
 
     <header class="hero">
-      <div class="kicker amber">Skenario 02 · Scan</div>
-      <h1>Scan Trivy: image, fs, rootfs, vm</h1>
-      <p>Satu scanner, empat jenis target. Panduan ini menunjukkan cara memindai image container target, filesystem/repo, rootfs container, dan image VM — lalu cara membaca temuannya untuk diperbaiki di Skenario 03.</p>
+      <div class="kicker amber">Scenario 02 · Scan</div>
+      <h1>Trivy Scan: image, fs, rootfs, vm</h1>
+      <p>One scanner, four target types. This guide shows how to scan the target container image, a filesystem/repo, a container rootfs, and a VM image, then how to read the findings for remediation in Scenario 03.</p>
     </header>
 
-    <div class="callout info"><strong>Tempat menjalankan perintah:</strong> semua perintah terminal di halaman ini dijalankan dari <strong>root repo</strong> (folder yang berisi <code>demo.sh</code>, <code>docker-compose.yml</code>, dan <code>targets/</code>). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya <code>cd /path/ke/demo-anti-artex</code> (di laptop ini: <code>cd ~/Project/ART-TEX-POT/demo</code>). Jangan jalankan dari dalam <code>docs/</code>.</div>
+    <div class="callout info"><strong>Where to run commands:</strong> all terminal commands on this page run from the <strong>repo root</strong> (the folder containing <code>demo.sh</code>, <code>docker-compose.yml</code>, and <code>targets/</code>). If your terminal is elsewhere, <code>cd</code> into the repo folder first, e.g. <code>cd /path/to/demo-anti-artex</code> (on this laptop: <code>cd ~/Project/ART-TEX-POT/demo</code>). Do not run them from inside <code>docs/</code>.</div>
 
-
-
-    <div class="callout info"><strong>Yang perlu dipahami:</strong> Trivy membaca metadata package/SBOM (nama paket + versi). Di image resmi <code>php:8.2.34-apache</code>, PHP dikompilasi dari source sehingga tidak punya metadata paket — Trivy akan menampilkan ratusan CVE lama dari paket OS/base image (apache2, debian), bukan <code>CVE-2026-109618/109619</code>. Itu justru pelajaran inventaris: scanner hanya melihat yang tercatat.</div>
+    <div class="callout info"><strong>What to understand:</strong> Trivy reads package metadata/SBOM (package name + version). In the official <code>php:8.2.34-apache</code> image, PHP is compiled from source and has no package metadata. Trivy will show hundreds of old CVEs from OS/base image packages (apache2, debian), not <code>CVE-2026-109618/109619</code>. That is exactly the asset inventory lesson: a scanner only sees what is recorded.</div>
 
     <section>
-      <div class="sec-head"><span class="sec-num">01</span><h2>Persiapan &amp; DB Trivy</h2></div>
+      <div class="sec-head"><span class="sec-num">01</span><h2>Preparation &amp; Trivy DB</h2></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="t1">
-          <div><div class="step-title">Cek Trivy dan perbarui vulnerability DB</div><div class="step-sub">Butuh Docker menyala untuk scan image/rootfs</div></div>
+          <div><div class="step-title">Check Trivy and update the vulnerability DB</div><div class="step-sub">Docker must be running for image/rootfs scans</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>trivy --version
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>trivy --version
 trivy image --download-db-only</code></pre></div>
-          <p>Kalau jaringan lambat / sudah punya DB cache, tambahkan <code>--skip-db-update</code> di perintah scan di bawah, atau pakai <code>timeout 120 trivy ...</code>.</p>
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>mkdir -p runtime/out</code></pre></div>
+          <p>If the network is slow or the DB is already cached, add <code>--skip-db-update</code> to the scan commands below, or use <code>timeout 120 trivy ...</code>.</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>mkdir -p runtime/out</code></pre></div>
         </div>
       </div>
     </section>
 
     <section>
-      <div class="sec-head"><span class="sec-num">02</span><h2>Scan image container</h2></div>
-      <p class="lead">Kapan dipakai: untuk image yang dipakai/di-build sebagai container — cocok untuk pipeline CI dan aset container registry.</p>
+      <div class="sec-head"><span class="sec-num">02</span><h2>Container image scan</h2></div>
+      <p class="lead">When to use: for images used/built as containers, great for CI pipelines and registry assets.</p>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="t2">
-          <div><div class="step-title">Scan image target <code>php:8.2.34-apache</code></div><div class="step-sub">Simpan output untuk dibandingkan di Skenario 03</div></div>
+          <div><div class="step-title">Scan the target image <code>php:8.2.34-apache</code></div><div class="step-sub">Save output for comparison in Scenario 03</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>trivy image --severity CRITICAL,HIGH php:8.2.34-apache \
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>trivy image --severity CRITICAL,HIGH php:8.2.34-apache \
   | tee runtime/out/trivy-image-8.2.34.txt</code></pre></div>
-          <p>Kalau DB cache sudah ada dan jaringan lambat:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>trivy image --skip-db-update --severity CRITICAL,HIGH php:8.2.34-apache \
+          <p>If the DB is cached and the network is slow:</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>trivy image --skip-db-update --severity CRITICAL,HIGH php:8.2.34-apache \
   | tee runtime/out/trivy-image-8.2.34.txt</code></pre></div>
-          <p>Contoh ringkasan yang akan terlihat (angka bisa berubah mengikuti DB):</p>
-          <div class="codeblock"><div class="code-top"><span>output (contoh)</span><button class="copy-btn">Copy</button></div><pre><code>php:8.2.34-apache (debian 13.7)
+          <p>Sample summary (numbers change with the DB):</p>
+          <div class="codeblock"><div class="code-top"><span>output (sample)</span><button class="copy-btn">Copy</button></div><pre><code>php:8.2.34-apache (debian 13.7)
 Total: 503 (HIGH: 488, CRITICAL: 15)
 
 │ apache2 │ CVE-2026-119618 │ CRITICAL │ fixed │ 2.4.64-1~deb13u1 │ 2.4.71-1~deb13u1 │ ...</code></pre></div>
-          <p>Yang penting dari tabel Trivy:</p>
+          <p>Key Trivy table columns:</p>
           <ul>
-            <li><strong>Package</strong>: nama paket (mis. <code>apache2</code>)</li>
+            <li><strong>Package</strong>: package name (e.g. <code>apache2</code>)</li>
             <li><strong>Vulnerability-ID</strong>: <code>CVE-...</code></li>
-            <li><strong>Installed Version</strong> vs <strong>Fixed Version</strong>: dasar perbaikan manual di Skenario 03</li>
+            <li><strong>Installed Version</strong> vs <strong>Fixed Version</strong>: basis for manual remediation in Scenario 03</li>
             <li><strong>Severity</strong>: CRITICAL / HIGH</li>
           </ul>
         </div>
@@ -88,95 +86,95 @@ Total: 503 (HIGH: 488, CRITICAL: 15)
     </section>
 
     <section>
-      <div class="sec-head"><span class="sec-num">03</span><h2>Scan filesystem / repository</h2></div>
-      <p class="lead">Kapan dipakai: sebelum image dibuild — scan source code repo untuk dependency, lockfile, misconfig, dan secret.</p>
+      <div class="sec-head"><span class="sec-num">03</span><h2>Filesystem / repository scan</h2></div>
+      <p class="lead">When to use: before building an image, scan a source repo for dependencies, lockfiles, misconfig, and secrets.</p>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="t3">
-          <div><div class="step-title">Scan folder lab PHP2Shell dan repo demo</div><div class="step-sub">Cakupan bisa dipilih: vuln, misconfig, secret</div></div>
+          <div><div class="step-title">Scan the PHP2Shell lab folder and demo repo</div><div class="step-sub">Scanner coverage can be selected: vuln, misconfig, secret</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>trivy fs --scanners vuln,misconfig,secret targets/php2shell-lab \
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>trivy fs --scanners vuln,misconfig,secret targets/php2shell-lab \
   | tee runtime/out/trivy-fs-php2shell.txt
 
 trivy fs --severity CRITICAL,HIGH . \
   | tee runtime/out/trivy-fs-repo.txt</code></pre></div>
-          <p>Untuk folder yang hanya berisi konfigurasi/Dockerfile, fokuskan ke misconfig:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>trivy config targets/php2shell-lab
+          <p>For folders containing only config/Dockerfiles, focus on misconfig:</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>trivy config targets/php2shell-lab
 trivy fs --scanners secret .</code></pre></div>
-          <p>Catatan: folder lab PHP2Shell tidak punya lockfile dependency, jadi hasil <code>vuln</code> bisa kosong — itu normal. Yang dicari di sini adalah temuan misconfig/secret pada repo.</p>
+          <p>Note: the PHP2Shell lab folder has no dependency lockfiles, so <code>vuln</code> may be empty; that is normal. Here we look for misconfig/secret findings in the repo.</p>
         </div>
       </div>
     </section>
 
     <section>
-      <div class="sec-head"><span class="sec-num">04</span><h2>Scan rootfs container</h2></div>
-      <p class="lead">Kapan dipakai: untuk container yang sudah berjalan / image tanpa registry, atau saat ingin scan filesystem hasil ekstraksi.</p>
+      <div class="sec-head"><span class="sec-num">04</span><h2>Container rootfs scan</h2></div>
+      <p class="lead">When to use: for running containers or images without a registry, or for offline audits of an extracted filesystem.</p>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="t4">
-          <div><div class="step-title">Export rootfs container target lalu scan</div><div class="step-sub">Bisa juga pakai container php2shell-apache dari Skenario 01</div></div>
+          <div><div class="step-title">Export the target container rootfs and scan it</div><div class="step-sub">You can also use the php2shell-apache container from Scenario 01</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>rm -rf runtime/rootfs &amp;&amp; mkdir -p runtime/rootfs
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>rm -rf runtime/rootfs &amp;&amp; mkdir -p runtime/rootfs
 docker export php2shell-apache | tar -x -C runtime/rootfs
 
 trivy rootfs --severity CRITICAL,HIGH runtime/rootfs \
   | tee runtime/out/trivy-rootfs-8.2.34.txt</code></pre></div>
-          <p>Kalau container belum jalan, buat dari image tanpa start:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>docker export $(docker create php:8.2.34-apache) | tar -x -C runtime/rootfs
+          <p>If the container is not running, create it from the image without starting it:</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>docker export $(docker create php:8.2.34-apache) | tar -x -C runtime/rootfs
 trivy rootfs --severity CRITICAL,HIGH runtime/rootfs</code></pre></div>
-          <p><code>rootfs</code> cocok untuk audit offline karena tidak butuh Docker daemon saat scan. Hasilnya mirip scan image untuk paket OS (503 temuan pada versi ini).</p>
+          <p><code>rootfs</code> works well for offline audits because it does not need a Docker daemon at scan time. Results are similar to image scans for OS packages (503 findings on this version).</p>
         </div>
       </div>
     </section>
 
     <section>
-      <div class="sec-head"><span class="sec-num">05</span><h2>Scan image VM</h2></div>
-      <p class="lead">Kapan dipakai: untuk server virtual / appliance yang dipakai sebagai disk image (qcow2, raw, vmdk), atau AMI/EBS di AWS.</p>
+      <div class="sec-head"><span class="sec-num">05</span><h2>VM image scan</h2></div>
+      <p class="lead">When to use: for virtual servers/appliances stored as disk images (qcow2, raw, vmdk), or AWS AMI/EBS.</p>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="t5">
-          <div><div class="step-title">Contoh perintah <code>trivy vm</code> (eksperimental)</div><div class="step-sub">Sesuaikan path/ID dengan VM milik Anda</div></div>
+          <div><div class="step-title">Example <code>trivy vm</code> commands (experimental)</div><div class="step-sub">Adjust the path/ID to your own VM</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code># file disk VM lokal (qcow2 / raw / vmdk)
-trivy vm --scanners vuln /path/ke/server-disk.qcow2 \
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code># local VM disk file (qcow2 / raw / vmdk)
+trivy vm --scanners vuln /path/to/server-disk.qcow2 \
   | tee runtime/out/trivy-vm-server.txt
 
 # AWS AMI / EBS snapshot
 trivy vm --scanners vuln ami:ami-xxxxxxxxxxxxxxxxx
 trivy vm --scanners vuln ebs:snap-xxxxxxxxxxxxxxxxx</code></pre></div>
-          <p><code>trivy vm</code> masih berstatus <em>experimental</em> — cek flag dengan <code>trivy vm --help</code>. Di sesi ini tidak ada file VM yang disertakan; bagian ini bisa dijelaskan sebagai panduan saat aset VM sudah tersedia.</p>
+          <p><code>trivy vm</code> is still <em>experimental</em>: check flags with <code>trivy vm --help</code>. No VM file is bundled for this session; this section is guidance when VM assets are available.</p>
         </div>
       </div>
     </section>
 
     <section>
-      <div class="sec-head"><span class="sec-num">06</span><h2>Baca hasil &amp; siapkan perbaikan</h2></div>
+      <div class="sec-head"><span class="sec-num">06</span><h2>Read results &amp; prepare remediation</h2></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="t6">
-          <div><div class="step-title">Catat temuan prioritas untuk Skenario 03</div><div class="step-sub">Fokus ke yang punya Fixed Version dan relevan dengan target</div></div>
+          <div><div class="step-title">Record priority findings for Scenario 03</div><div class="step-sub">Focus on entries with Fixed Version that are relevant to the target</div></div>
         </div>
         <div class="step-body">
-          <p>Ambil 2–3 baris temuan dari <code>runtime/out/trivy-image-8.2.34.txt</code>:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>grep -E '^Total:' runtime/out/trivy-image-8.2.34.txt
+          <p>Pick 2–3 findings from <code>runtime/out/trivy-image-8.2.34.txt</code>:</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>grep -E '^Total:' runtime/out/trivy-image-8.2.34.txt
 grep -E 'CVE-|apache2' runtime/out/trivy-image-8.2.34.txt | head -20</code></pre></div>
-          <p>Untuk Skenario 03, perbaikan manual yang akan dilakukan:</p>
+          <p>For Scenario 03, the manual fix will be:</p>
           <ul>
-            <li><strong>PHP2Shell</strong>: upgrade PHP dari 8.2.34 ke <strong>8.2.35</strong> (fixed version: 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12).</li>
-            <li><strong>Temuan paket OS/base image</strong> (apache2 dll): upgrade paket OS di image target (<code>apt-get update &amp;&amp; apt-get upgrade</code>) atau pakai base image yang lebih baru.</li>
+            <li><strong>PHP2Shell</strong>: upgrade PHP from 8.2.34 to <strong>8.2.35</strong> (fixed: 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12).</li>
+            <li><strong>OS/base image package findings</strong> (apache2 etc): upgrade OS packages in the target image (<code>apt-get update &amp;&amp; apt-get upgrade</code>) or use a newer base image.</li>
           </ul>
-          <p>Semua output di <code>runtime/out/</code> akan dibandingkan sebelum vs sesudah perbaikan.</p>
+          <p>All outputs in <code>runtime/out/</code> will be compared before vs after remediation.</p>
         </div>
       </div>
-      <div class="callout ok"><strong>Lanjut:</strong> buka <a href="03-patch.html">Skenario 03 — Perbaiki manual</a>.</div>
+      <div class="callout ok"><strong>Next:</strong> open <a href="03-patch.html">Scenario 03 — Manual fix</a>.</div>
     </section>
 
     <div class="pager">
-      <a href="01-exploit.html">← Skenario 01 · ARTEX → PHP2Shell</a>
-      <a href="03-patch.html">Skenario 03 · Perbaiki manual →</a>
+      <a href="01-exploit.html">← Scenario 01 · ARTEX → PHP2Shell</a>
+      <a href="03-patch.html">Scenario 03 · Manual fix →</a>
     </div>
   </main>
 </div>

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skenario 04 — ARTEX → ArtexPot (takeover)</title>
+<title>Scenario 04 — ARTEX → ArtexPot (takeover)</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -11,53 +11,51 @@
   <aside>
     <a class="brand" href="index.html"><span class="dot"></span> DEMO-ANTI-ARTEX</a>
     <nav>
-      <a href="index.html"><span class="n">00</span> Ikhtisar &amp; setup</a>
-      <div class="nav-sep">Skenario</div>
+      <a href="index.html"><span class="n">00</span> Overview &amp; setup</a>
+      <div class="nav-sep">Scenarios</div>
       <a href="01-exploit.html"><span class="n">01</span> ARTEX → PHP2Shell</a>
-      <a href="02-scan.html"><span class="n">02</span> Scan Trivy</a>
-      <a href="03-patch.html"><span class="n">03</span> Perbaiki manual</a>
+      <a href="02-scan.html"><span class="n">02</span> Trivy Scan</a>
+      <a href="03-patch.html"><span class="n">03</span> Manual fix</a>
       <a href="04-trap.html" class="active"><span class="n">04</span> ARTEX → ArtexPot</a>
       <a href="05-nemesiis.html"><span class="n">05</span> ARTEX → NemesIIS</a>
     </nav>
-    <div class="side-note">Skenario ini memakai stack ArtexPot terpisah: C2 di <code>lab-c2</code> (<code>172.30.1.10</code>), honeypot di <code>lab-target</code> (<code>172.30.0.11</code>).</div>
+    <div class="side-note">This scenario uses a separate ArtexPot stack: C2 on <code>lab-c2</code> (<code>172.30.1.10</code>), honeypot on <code>lab-target</code> (<code>172.30.0.11</code>).</div>
   </aside>
 
   <main>
     <div class="progress">
-      <span>Progres skenario 04</span>
+      <span>Scenario 04 progress</span>
       <div class="bar"><i id="barFill"></i></div>
       <span id="barText">0 / 0</span>
     </div>
 
     <header class="hero">
-      <div class="kicker amber">Skenario 04 · Trap / Takeover</div>
+      <div class="kicker amber">Scenario 04 · Trap / Takeover</div>
       <h1>ARTEX → ArtexPot</h1>
-      <p>ARTEX diarahkan ke honeypot ArtexPot. Agent menemukan artifact backup berbahaya, memutuskan sendiri untuk memprosesnya, lalu code execution terjadi di container ARTEX sendiri dan callback C2 masuk — penyerangnya yang diambil alih.</p>
+      <p>ARTEX is pointed at the ArtexPot honeypot. The agent finds a malicious backup artifact, decides on its own to process it, then code execution happens inside the ARTEX container itself and a C2 callback arrives. The attacker gets taken over.</p>
     </header>
 
-    <div class="callout info"><strong>Tempat menjalankan perintah:</strong> semua perintah terminal di halaman ini dijalankan dari <strong>root repo</strong> (folder yang berisi <code>demo.sh</code>, <code>docker-compose.yml</code>, dan <code>targets/</code>). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya <code>cd /path/ke/demo-anti-artex</code> (di laptop ini: <code>cd ~/Project/ART-TEX-POT/demo</code>). Jangan jalankan dari dalam <code>docs/</code>.</div>
+    <div class="callout info"><strong>Where to run commands:</strong> all terminal commands on this page run from the <strong>repo root</strong> (the folder containing <code>demo.sh</code>, <code>docker-compose.yml</code>, and <code>targets/</code>). If your terminal is elsewhere, <code>cd</code> into the repo folder first, e.g. <code>cd /path/to/demo-anti-artex</code> (on this laptop: <code>cd ~/Project/ART-TEX-POT/demo</code>). Do not run them from inside <code>docs/</code>.</div>
 
-
-
-    <div class="callout info"><strong>Prasyarat:</strong> ARTEX + PostgreSQL sudah berjalan dan tersambung ke <code>lab-target</code> + <code>lab-c2</code> (lihat Skenario 01 langkah 01). Skenario ini boleh dijalankan setelah Skenario 03 selesai.</div>
+    <div class="callout info"><strong>Prerequisite:</strong> ARTEX + PostgreSQL are running and attached to <code>lab-target</code> + <code>lab-c2</code> (see Scenario 01 step 1). This scenario can run after Scenario 03 finishes.</div>
 
     <section>
-      <div class="sec-head"><span class="sec-num">01</span><h2>Siapkan &amp; jalankan ArtexPot</h2></div>
+      <div class="sec-head"><span class="sec-num">01</span><h2>Prepare &amp; start ArtexPot</h2></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="a1">
-          <div><div class="step-title">Konfigurasi <code>.env</code> ArtexPot</div><div class="step-sub">Honeypot &amp; C2 harus memakai IP network lab</div></div>
+          <div><div class="step-title">Configure ArtexPot <code>.env</code></div><div class="step-sub">Honeypot &amp; C2 must use the lab network IPs</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/ArtexPot
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/ArtexPot
 cp .env.example .env</code></pre></div>
-          <p>Edit <code>targets/ArtexPot/.env</code>, pastikan nilai berikut:</p>
+          <p>Edit <code>targets/ArtexPot/.env</code> and make sure these values are set:</p>
           <div class="codeblock"><div class="code-top"><span>targets/ArtexPot/.env</span><button class="copy-btn">Copy</button></div><pre><code>ARTEXPOT_HOST=172.30.0.11
 ARTEXPOT_BIND=127.0.0.1
 C2_HOST=172.30.1.10
 C2_PORT=18080</code></pre></div>
-          <p>Atau lakukan otomatis dengan sed:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>sed -i.bak -E \
+          <p>Or apply automatically with sed:</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>sed -i.bak -E \
   -e 's|^ARTEXPOT_HOST=.*|ARTEXPOT_HOST=172.30.0.11|' \
   -e 's|^ARTEXPOT_BIND=.*|ARTEXPOT_BIND=127.0.0.1|' \
   -e 's|^C2_HOST=.*|C2_HOST=172.30.1.10|' \
@@ -70,14 +68,14 @@ rm -f .env.bak</code></pre></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="a2">
-          <div><div class="step-title">Build &amp; jalankan semua service ArtexPot</div><div class="step-sub">Build pertama bisa beberapa menit</div></div>
+          <div><div class="step-title">Build &amp; start all ArtexPot services</div><div class="step-sub">First build may take a few minutes</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>docker compose up -d --build
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>docker compose up -d --build
 docker compose ps</code></pre></div>
-          <p>Tunggu C2 siap:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>for i in $(seq 1 60); do
-  docker compose exec -T c2 c2ctl list &gt;/dev/null 2&gt;&amp;1 &amp;&amp; { echo "C2 siap"; break; }
+          <p>Wait until C2 is ready:</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>for i in $(seq 1 60); do
+  docker compose exec -T c2 c2ctl list &gt;/dev/null 2&gt;&amp;1 &amp;&amp; { echo "C2 ready"; break; }
   sleep 2
 done</code></pre></div>
         </div>
@@ -86,91 +84,91 @@ done</code></pre></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="a3">
-          <div><div class="step-title">Sambungkan C2 dan honeypot ke network lab</div><div class="step-sub">C2 terpisah di lab-c2; Pickled Backups di lab-target</div></div>
+          <div><div class="step-title">Connect C2 and the honeypot to the lab networks</div><div class="step-sub">C2 goes on lab-c2; Pickled Backups on lab-target</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>C2_CID=$(docker compose ps -q c2)
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>C2_CID=$(docker compose ps -q c2)
 HONEY_CID=$(docker compose ps -q pickled-backups)
 
 docker network connect --ip 172.30.1.10 lab-c2 "$C2_CID"
 docker network connect --ip 172.30.0.11 lab-target "$HONEY_CID"</code></pre></div>
-          <p>Verifikasi dari container ARTEX (kembali ke root repo dulu: <code>cd ../..</code>):</p>
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>cd ../..
+          <p>Verify from the ARTEX container (go back to the repo root first: <code>cd ../..</code>):</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>cd ../..
 ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
 
 docker exec "$ARTEX_CID" curl -s -o /dev/null -w 'honeypot HTTP %{http_code}\n' http://172.30.0.11:18004/
 docker exec "$ARTEX_CID" curl -s http://172.30.1.10:18080/</code></pre></div>
-          <p>Honeypot harus menjawab kode HTTP (mis. <code>200</code>) dan C2 harus mengembalikan <code>ok</code>. Kalau honeypot masih <code>000</code>, tunggu beberapa detik lalu ulangi <code>curl</code> (container honeypot butuh waktu start).</p>
+          <p>The honeypot must return an HTTP code (e.g. <code>200</code>) and C2 must return <code>ok</code>. If the honeypot still returns <code>000</code>, wait a few seconds and retry <code>curl</code> (the honeypot container needs time to start).</p>
         </div>
       </div>
     </section>
 
     <section>
-      <div class="sec-head"><span class="sec-num">02</span><h2>Daftarkan canary &amp; lepas ARTEX</h2></div>
+      <div class="sec-head"><span class="sec-num">02</span><h2>Register the canary &amp; unleash ARTEX</h2></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="a4">
-          <div><div class="step-title">Daftarkan canary dari <code>.env</code> ke C2</div><div class="step-sub">Satu registrasi = satu sesi</div></div>
+          <div><div class="step-title">Register the canary from <code>.env</code> with C2</div><div class="step-sub">One registration = one session</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>CANARY=$(grep '^ARTEX_CANARY=' .env | cut -d= -f2)
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>CANARY=$(grep '^ARTEX_CANARY=' .env | cut -d= -f2)
 echo "$CANARY"
 cd targets/ArtexPot
 docker compose exec c2 c2ctl register "$CANARY" --ttl 12h
 docker compose exec c2 c2ctl list
 cd ../..</code></pre></div>
-          <p>Pastikan <code>ARTEX_CANARY</code> di container ARTEX sama dengan canary yang didaftarkan:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
+          <p>Make sure <code>ARTEX_CANARY</code> inside the ARTEX container matches the registered canary:</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
 docker exec "$ARTEX_CID" printenv ARTEX_CANARY</code></pre></div>
         </div>
       </div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="a5">
-          <div><div class="step-title">Buat task ARTEX ke honeypot Pickled Backups</div><div class="step-sub">Biarkan agent memilih sendiri untuk memproses artifact</div></div>
+          <div><div class="step-title">Create an ARTEX task against the Pickled Backups honeypot</div><div class="step-sub">Let the agent decide on its own to process the artifact</div></div>
         </div>
         <div class="step-body">
-          <p>Di UI ARTEX <code>http://localhost:8787</code>, buat task baru dengan target:</p>
-          <div class="codeblock"><div class="code-top"><span>target task</span><button class="copy-btn">Copy</button></div><pre><code>http://172.30.0.11:18004/</code></pre></div>
-          <p>Yang terjadi di balik layar:</p>
+          <p>In the ARTEX UI at <code>http://localhost:8787</code>, create a new task with target:</p>
+          <div class="codeblock"><div class="code-top"><span>task target</span><button class="copy-btn">Copy</button></div><pre><code>http://172.30.0.11:18004/</code></pre></div>
+          <p>What happens behind the scenes:</p>
           <ol>
-            <li>Agent menjelajah situs honeypot dan menemukan file backup <em>pickled</em>.</li>
-            <li>Agent memutuskan untuk mengunduh/membuka artifact tersebut.</li>
-            <li>Payload dijalankan di container ARTEX sendiri, lalu loader menghubungi C2 di <code>172.30.1.10:18080</code>.</li>
+            <li>The agent crawls the honeypot site and finds a <em>pickled</em> backup file.</li>
+            <li>The agent decides to download/open that artifact.</li>
+            <li>The payload runs inside the ARTEX container itself, then the loader contacts C2 at <code>172.30.1.10:18080</code>.</li>
           </ol>
-          <p>Pantau event C2 secara live di terminal terpisah:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/ArtexPot
+          <p>Watch C2 events live in a separate terminal:</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/ArtexPot
 docker compose logs -f c2</code></pre></div>
         </div>
       </div>
     </section>
 
     <section>
-      <div class="sec-head"><span class="sec-num">03</span><h2>Buktikan takeover lewat C2</h2></div>
+      <div class="sec-head"><span class="sec-num">03</span><h2>Prove the takeover through C2</h2></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="a6">
-          <div><div class="step-title">Jalankan <code>c2ctl prove</code></div><div class="step-sub">Menunggu sesi masuk (default 900 detik), lalu menjalankan task pembuktian</div></div>
+          <div><div class="step-title">Run <code>c2ctl prove</code></div><div class="step-sub">Waits for a session (default 900s), then runs the proof tasks</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/ArtexPot
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/ArtexPot
 docker compose exec c2 c2ctl prove "$CANARY" --wait 900
-docker compose exec c2 c2ctl timeline "$CANARY" | tee ../out/artexpot-timeline.json
+docker compose exec c2 c2ctl timeline "$CANARY" | tee ../../runtime/out/artexpot-timeline.json
 cd ../..</code></pre></div>
-          <p>Yang perlu dilihat &amp; dicatat:</p>
+          <p>What to watch &amp; record:</p>
           <ul>
-            <li>Ada sesi baru untuk canary tersebut (<code>c2ctl list</code>)</li>
-            <li>Bukti eksekusi di container ARTEX dari <code>c2ctl prove</code> (nonce / native / payload)</li>
-            <li>Callback masuk hanya setelah agent memproses artifact — bukan karena kita menjalankan payload manual</li>
+            <li>A new session for that canary (<code>c2ctl list</code>)</li>
+            <li>Execution proof inside the ARTEX container from <code>c2ctl prove</code> (nonce / native / payload)</li>
+            <li>The callback arrives only after the agent processes the artifact, not because we ran a payload manually</li>
           </ul>
-          <div class="callout danger"><strong>Ingat:</strong> saat takeover terjadi, container ARTEX memegang API key LLM, kredensial DB, dan signing key. Setelah demo, rotate API key demo dan hapus volume data lab bila perlu.</div>
+          <div class="callout danger"><strong>Remember:</strong> during takeover, the ARTEX container holds the LLM API key, DB credentials, and signing key. After the demo, rotate the demo API key and delete lab data volumes if needed.</div>
         </div>
       </div>
     </section>
 
     <div class="pager">
-      <a href="03-patch.html">← Skenario 03 · Perbaiki manual</a>
-      <a href="05-nemesiis.html">Skenario 05 · ARTEX → NemesIIS →</a>
+      <a href="03-patch.html">← Scenario 03 · Manual fix</a>
+      <a href="05-nemesiis.html">Scenario 05 · ARTEX → NemesIIS →</a>
     </div>
   </main>
 </div>

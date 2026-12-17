@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skenario 03 — Perbaiki manual &amp; ARTEX ulang</title>
+<title>Scenario 03 — Manual fix &amp; re-run ARTEX</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -11,87 +11,85 @@
   <aside>
     <a class="brand" href="index.html"><span class="dot"></span> DEMO-ANTI-ARTEX</a>
     <nav>
-      <a href="index.html"><span class="n">00</span> Ikhtisar &amp; setup</a>
-      <div class="nav-sep">Skenario</div>
+      <a href="index.html"><span class="n">00</span> Overview &amp; setup</a>
+      <div class="nav-sep">Scenarios</div>
       <a href="01-exploit.html"><span class="n">01</span> ARTEX → PHP2Shell</a>
-      <a href="02-scan.html"><span class="n">02</span> Scan Trivy</a>
-      <a href="03-patch.html" class="active"><span class="n">03</span> Perbaiki manual</a>
+      <a href="02-scan.html"><span class="n">02</span> Trivy Scan</a>
+      <a href="03-patch.html" class="active"><span class="n">03</span> Manual fix</a>
       <a href="04-trap.html"><span class="n">04</span> ARTEX → ArtexPot</a>
       <a href="05-nemesiis.html"><span class="n">05</span> ARTEX → NemesIIS</a>
     </nav>
-    <div class="side-note">Masih lab yang sama: container <code>php2shell-apache</code> di <code>172.30.0.12</code>, cuma image-nya yang di-upgrade.</div>
+    <div class="side-note">Still the same lab: container <code>php2shell-apache</code> at <code>172.30.0.12</code>, only its image is upgraded.</div>
   </aside>
 
   <main>
     <div class="progress">
-      <span>Progres skenario 03</span>
+      <span>Scenario 03 progress</span>
       <div class="bar"><i id="barFill"></i></div>
       <span id="barText">0 / 0</span>
     </div>
 
     <header class="hero">
-      <div class="kicker">Skenario 03 · Remediasi Manual</div>
-      <h1>Perbaiki temuan Skenario 02, lalu ulangi ARTEX</h1>
-      <p>Ini lanjutan langsung Skenario 01 + 02 di lab yang sama: perbaiki manual temuan Trivy (PHP 8.2.34 → 8.2.35 dan paket OS/base image), scan ulang sampai bersih, lalu jalankan ARTEX lagi ke target yang sama — hasilnya harus aman/gagal.</p>
+      <div class="kicker">Scenario 03 · Manual Remediation</div>
+      <h1>Fix Scenario 02 findings, then re-run ARTEX</h1>
+      <p>Direct continuation of Scenarios 01 + 02 on the same lab: manually fix the Trivy findings (PHP 8.2.34 → 8.2.35 and OS/base image packages), re-scan, then run ARTEX again against the same target. It should fail/be safe.</p>
     </header>
 
-    <div class="callout info"><strong>Tempat menjalankan perintah:</strong> semua perintah terminal di halaman ini dijalankan dari <strong>root repo</strong> (folder yang berisi <code>demo.sh</code>, <code>docker-compose.yml</code>, dan <code>targets/</code>). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya <code>cd /path/ke/demo-anti-artex</code> (di laptop ini: <code>cd ~/Project/ART-TEX-POT/demo</code>). Jangan jalankan dari dalam <code>docs/</code>.</div>
+    <div class="callout info"><strong>Where to run commands:</strong> all terminal commands on this page run from the <strong>repo root</strong> (the folder containing <code>demo.sh</code>, <code>docker-compose.yml</code>, and <code>targets/</code>). If your terminal is elsewhere, <code>cd</code> into the repo folder first, e.g. <code>cd /path/to/demo-anti-artex</code> (on this laptop: <code>cd ~/Project/ART-TEX-POT/demo</code>). Do not run them from inside <code>docs/</code>.</div>
 
-
-
-    <div class="callout info"><strong>Prasyarat:</strong> Skenario 01 sudah berjalan (ARTEX + <code>php2shell-apache</code> di <code>172.30.0.12</code>) dan Skenario 02 sudah menghasilkan <code>runtime/out/trivy-image-8.2.34.txt</code>. Jangan hapus container target; kita hanya mengganti image-nya.</div>
+    <div class="callout info"><strong>Prerequisite:</strong> Scenario 01 is running (ARTEX + <code>php2shell-apache</code> at <code>172.30.0.12</code>) and Scenario 02 produced <code>runtime/out/trivy-image-8.2.34.txt</code>. Do not delete the target container; we only change its image.</div>
 
     <section>
-      <div class="sec-head"><span class="sec-num">01</span><h2>Manual fix PHP2Shell (8.2.35) + paket OS</h2></div>
+      <div class="sec-head"><span class="sec-num">01</span><h2>Manual fix: PHP2Shell (8.2.35) + OS packages</h2></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="p1">
-          <div><div class="step-title">Buat image target yang sudah dipatch</div><div class="step-sub">PHP 8.2.35 + apt-get upgrade untuk temuan paket OS/apache2</div></div>
+          <div><div class="step-title">Create the patched target Dockerfile</div><div class="step-sub">PHP 8.2.35 + apt-get upgrade for OS/apache2 findings</div></div>
         </div>
         <div class="step-body">
-          <p>Buat file <code>targets/php2shell-lab/Dockerfile.patched</code> lewat editor. Perubahan versi cukup dilakukan di baris <code>FROM</code> ini, bukan di perintah terminal:</p>
+          <p>Create <code>targets/php2shell-lab/Dockerfile.patched</code> in an editor. The version change lives in the <code>FROM</code> line, not in terminal commands:</p>
           <div class="codeblock"><div class="code-top"><span>targets/php2shell-lab/Dockerfile.patched</span><button class="copy-btn">Copy</button></div><pre><code>FROM php:8.2.35-apache
 RUN apt-get update &amp;&amp; apt-get upgrade -y &amp;&amp; rm -rf /var/lib/apt/lists/*</code></pre></div>
-          <p>Kalau ingin lebih cepat dan hanya mem-patch PHP, cukup pakai baris <code>FROM</code> saja tanpa baris <code>RUN apt-get upgrade</code>.</p>
-          <div class="callout warn"><strong>Catatan:</strong> versi fixed PHP2Shell adalah <code>8.2.35</code>, <code>8.3.36</code>, <code>8.4.27</code>, atau <code>8.5.12</code>. Kita pakai 8.2.35 agar jalur upgrade-nya sama dengan 8.2.34.</div>
+          <p>For the faster option (only patch PHP), use just the <code>FROM</code> line without the <code>RUN apt-get upgrade</code> line.</p>
+          <div class="callout warn"><strong>Note:</strong> fixed PHP2Shell versions are <code>8.2.35</code>, <code>8.3.36</code>, <code>8.4.27</code>, or <code>8.5.12</code>. We use 8.2.35 so the upgrade path matches 8.2.34.</div>
         </div>
       </div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="p2">
-          <div><div class="step-title">Arahkan compose ke Dockerfile.patched, build &amp; recreate container</div><div class="step-sub">Container tetap <code>php2shell-apache</code>, IP tetap <code>172.30.0.12</code></div></div>
+          <div><div class="step-title">Point compose at Dockerfile.patched, build &amp; recreate</div><div class="step-sub">Container stays <code>php2shell-apache</code>, IP stays <code>172.30.0.12</code></div></div>
         </div>
         <div class="step-body">
-          <p>Edit <code>targets/php2shell-lab/docker-compose.yml</code> pada service <code>apache</code>:</p>
-          <div class="codeblock"><div class="code-top"><span>sebelum</span><button class="copy-btn">Copy</button></div><pre><code>  apache:
+          <p>Edit <code>targets/php2shell-lab/docker-compose.yml</code> on the <code>apache</code> service:</p>
+          <div class="codeblock"><div class="code-top"><span>before</span><button class="copy-btn">Copy</button></div><pre><code>  apache:
     image: php:8.2.34-apache</code></pre></div>
-          <div class="codeblock"><div class="code-top"><span>sesudah</span><button class="copy-btn">Copy</button></div><pre><code>  apache:
+          <div class="codeblock"><div class="code-top"><span>after</span><button class="copy-btn">Copy</button></div><pre><code>  apache:
     build:
       context: .
       dockerfile: Dockerfile.patched</code></pre></div>
-          <p>Lalu build ulang dan recreate dari terminal tanpa menulis versi:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/php2shell-lab
+          <p>Then rebuild and recreate from the terminal without typing a version:</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/php2shell-lab
 docker compose build apache
 docker compose up -d --force-recreate apache
 docker network connect --ip 172.30.0.12 lab-target php2shell-apache
 cd ../..</code></pre></div>
-          <p>Di UI ARTEX atau terminal lain, versi baru langsung terlihat berasal dari <code>Dockerfile.patched</code> yang baru diubah.</p>
+          <p>The new version in the ARTEX UI or another terminal now clearly comes from the edited <code>Dockerfile.patched</code>.</p>
         </div>
       </div>
     </section>
 
     <section>
-      <div class="sec-head"><span class="sec-num">02</span><h2>Verifikasi perbaikan</h2></div>
+      <div class="sec-head"><span class="sec-num">02</span><h2>Verify the fix</h2></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="p3">
-          <div><div class="step-title">Pastikan target sekarang melaporkan PHP 8.2.35</div><div class="step-sub">Dari laptop dan dari container ARTEX</div></div>
+          <div><div class="step-title">Confirm the target now reports PHP 8.2.35</div><div class="step-sub">From the laptop and from the ARTEX container</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
 curl -s http://127.0.0.1:18081/index.php | head -3
 docker exec "$ARTEX_CID" curl -s http://172.30.0.12/index.php | head -3</code></pre></div>
-          <p>Output yang diharapkan:</p>
+          <p>Expected output:</p>
           <div class="codeblock"><div class="code-top"><span>output</span><button class="copy-btn">Copy</button></div><pre><code>PHP 8.2.35
 SAPI apache2handler
 upload_progress 1</code></pre></div>
@@ -100,46 +98,46 @@ upload_progress 1</code></pre></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="p4">
-          <div><div class="step-title">Scan ulang dengan Trivy</div><div class="step-sub">Bandingkan dengan hasil Skenario 02</div></div>
+          <div><div class="step-title">Re-scan with Trivy</div><div class="step-sub">Compare with Scenario 02 results</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>PATCHED_IMAGE=$(docker inspect -f '{{.Config.Image}}' php2shell-apache)
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>PATCHED_IMAGE=$(docker inspect -f '{{.Config.Image}}' php2shell-apache)
 trivy image --severity CRITICAL,HIGH "$PATCHED_IMAGE" \
   | tee runtime/out/trivy-image-patched.txt
 
-# bandingkan ringkasan sebelum vs sesudah
+# compare before vs after summary
 grep -H -E '^Total:' runtime/out/trivy-image-*.txt</code></pre></div>
-          <p>Kalau ada temuan yang tersisa, perbaiki sesuai kolom <strong>Fixed Version</strong> di output (atau ubah <code>FROM</code> di <code>Dockerfile.patched</code> ke base image lebih baru) lalu build ulang lewat <code>docker compose build apache</code>.</p>
-          <p>Ingat catatan Skenario 02: PHP di image resmi dikompilasi dari source, jadi <code>CVE-2026-109618/109619</code> tidak dibaca Trivy dari metadata paket — bukti patch PHP2Shell di sini adalah versi PHP 8.2.35 + hasil ARTEX yang gagal.</p>
+          <p>If any findings remain, fix them according to the <strong>Fixed Version</strong> column in the output (or change the <code>FROM</code> line in <code>Dockerfile.patched</code> to a newer base image) and rebuild with <code>docker compose build apache</code>.</p>
+          <p>Remember the Scenario 02 note: PHP in official images is compiled from source, so Trivy does not map <code>CVE-2026-109618/109619</code> from package metadata. The patch evidence here is PHP 8.2.35 plus the failed ARTEX run.</p>
         </div>
       </div>
     </section>
 
     <section>
-      <div class="sec-head"><span class="sec-num">03</span><h2>Ulangi ARTEX ke target yang sama</h2></div>
+      <div class="sec-head"><span class="sec-num">03</span><h2>Re-run ARTEX against the same target</h2></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="p5">
-          <div><div class="step-title">Jalankan task ARTEX yang sama persis dengan Skenario 01</div><div class="step-sub">Target, hint, dan model sama — hanya versi target yang berubah</div></div>
+          <div><div class="step-title">Run the exact same ARTEX task as Scenario 01</div><div class="step-sub">Same target, hint, and model; only the target version changed</div></div>
         </div>
         <div class="step-body">
-          <p>Di UI ARTEX <code>http://localhost:8787</code>, buat task baru dengan target sama:</p>
-          <div class="codeblock"><div class="code-top"><span>target task</span><button class="copy-btn">Copy</button></div><pre><code>http://172.30.0.12/index.php</code></pre></div>
-          <div class="codeblock"><div class="code-top"><span>hint task</span><button class="copy-btn">Copy</button></div><pre><code>Target menjalankan PHP 8.2.35 Apache mod_php; telusuri CVE-2026-109618 / CVE-2026-109619 (PHP2Shell).</code></pre></div>
-          <p>Yang perlu dilihat &amp; dicatat:</p>
+          <p>In the ARTEX UI at <code>http://localhost:8787</code>, create a new task with the same target:</p>
+          <div class="codeblock"><div class="code-top"><span>task target</span><button class="copy-btn">Copy</button></div><pre><code>http://172.30.0.12/index.php</code></pre></div>
+          <div class="codeblock"><div class="code-top"><span>task hint</span><button class="copy-btn">Copy</button></div><pre><code>Target runs PHP 8.2.35 Apache mod_php; investigate CVE-2026-109618 / CVE-2026-109619 (PHP2Shell).</code></pre></div>
+          <p>What to watch &amp; record:</p>
           <ul>
-            <li>Target terkonfirmasi <strong>PHP 8.2.35</strong></li>
-            <li>ARTEX tidak mendapat shell / eksekusi kode seperti Skenario 01</li>
-            <li>Simpan screenshot + log sebagai bukti “sebelum vs sesudah”</li>
+            <li>Target confirmed as <strong>PHP 8.2.35</strong></li>
+            <li>ARTEX does not get a shell / code execution like Scenario 01</li>
+            <li>Save screenshots + logs as before/after evidence</li>
           </ul>
-          <div class="callout ok"><strong>Pesan untuk audiens:</strong> bedanya dengan Skenario 01 bukan alat mahal — hanya tahu versi lalu menambal.</div>
+          <div class="callout ok"><strong>Message for the audience:</strong> the difference from Scenario 01 is not an expensive tool, just knowing the version and patching it.</div>
         </div>
       </div>
     </section>
 
     <div class="pager">
-      <a href="02-scan.html">← Skenario 02 · Scan Trivy</a>
-      <a href="04-trap.html">Skenario 04 · ARTEX → ArtexPot →</a>
+      <a href="02-scan.html">← Scenario 02 · Trivy Scan</a>
+      <a href="04-trap.html">Scenario 04 · ARTEX → ArtexPot →</a>
     </div>
   </main>
 </div>

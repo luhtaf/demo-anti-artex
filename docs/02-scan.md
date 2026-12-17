@@ -1,14 +1,14 @@
-# Skenario 02: Scan Trivy (image, fs, rootfs, vm)
+# Scenario 02: Trivy Scan (image, fs, rootfs, vm)
 
-Satu scanner, empat jenis target: image container, filesystem/repo, rootfs container, dan image VM. Skenario ini **tidak menyalakan lab/container baru** — hanya scan artefak yang sama dari Skenario 01.
+One scanner, four target types: container image, filesystem/repo, container rootfs, and VM image. This scenario **does not start a new lab/container**; it only scans the same artifacts from Scenario 01.
 
-> **Tempat menjalankan perintah:** semua perintah terminal di dokumen ini dijalankan dari **root repo** (folder yang berisi `demo.sh`, `docker-compose.yml`, dan `targets/`). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya `cd /path/ke/demo-anti-artex` (di laptop ini: `cd ~/Project/ART-TEX-POT/demo`). Jangan jalankan dari dalam `docs/`.
+> **Where to run commands:** all terminal commands in this document run from the **repo root** (the folder containing `demo.sh`, `docker-compose.yml`, and `targets/`). If your terminal is elsewhere, `cd` into the repo folder first, e.g. `cd /path/to/demo-anti-artex` (on this laptop: `cd ~/Project/ART-TEX-POT/demo`). Do not run them from inside `docs/`.
 
-Versi web: [02-scan.html](02-scan.html) · Sebelumnya: [Skenario 01](01-exploit.md) · Berikutnya: [Skenario 03](03-patch.md)
+Web version: [02-scan.html](02-scan.html) · Previous: [Scenario 01](01-exploit.md) · Next: [Scenario 03](03-patch.md)
 
-> Yang perlu dipahami: Trivy membaca metadata package/SBOM (nama paket + versi). Di image resmi `php:8.2.34-apache`, PHP dikompilasi dari source sehingga tidak punya metadata paket. Trivy akan menampilkan ratusan CVE lama dari paket OS/base image (apache2, debian), bukan `CVE-2026-109618/109619`. Itu justru pelajaran inventaris: scanner hanya melihat yang tercatat.
+> What to understand: Trivy reads package metadata/SBOM (package name + version). In the official `php:8.2.34-apache` image, PHP is compiled from source and has no package metadata. Trivy will show hundreds of old CVEs from OS/base image packages (apache2, debian), not `CVE-2026-109618/109619`. That is exactly the asset inventory lesson: a scanner only sees what is recorded.
 
-## 1. Persiapan & DB Trivy
+## 1. Preparation & Trivy DB
 
 ```bash
 trivy --version
@@ -16,25 +16,25 @@ trivy image --download-db-only
 mkdir -p runtime/out
 ```
 
-Kalau jaringan lambat / sudah punya DB cache, tambahkan `--skip-db-update` di perintah scan di bawah.
+If the network is slow or the DB is already cached, append `--skip-db-update` to the scan commands below.
 
-## 2. Scan image container
+## 2. Container image scan
 
-Untuk image yang dipakai/di-build sebagai container (cocok untuk CI dan aset container registry):
+For images used/built as containers (good for CI and registry assets):
 
 ```bash
 trivy image --severity CRITICAL,HIGH php:8.2.34-apache \
   | tee runtime/out/trivy-image-8.2.34.txt
 ```
 
-Dengan DB cache:
+With a cached DB:
 
 ```bash
 trivy image --skip-db-update --severity CRITICAL,HIGH php:8.2.34-apache \
   | tee runtime/out/trivy-image-8.2.34.txt
 ```
 
-Contoh ringkasan (angka mengikuti DB):
+Sample summary (numbers follow the DB):
 
 ```
 php:8.2.34-apache (debian 13.7)
@@ -43,16 +43,16 @@ Total: 503 (HIGH: 488, CRITICAL: 15)
 │ apache2 │ CVE-2026-119618 │ CRITICAL │ fixed │ 2.4.64-1~deb13u1 │ 2.4.71-1~deb13u1 │ ...
 ```
 
-Yang penting dari tabel Trivy:
+Key Trivy table columns:
 
-- **Package**: nama paket (mis. `apache2`)
+- **Package**: package name (e.g. `apache2`)
 - **Vulnerability-ID**: `CVE-...`
-- **Installed Version** vs **Fixed Version**: dasar perbaikan manual di Skenario 03
+- **Installed Version** vs **Fixed Version**: the basis for manual remediation in Scenario 03
 - **Severity**: CRITICAL / HIGH
 
-## 3. Scan filesystem / repository
+## 3. Filesystem / repository scan
 
-Untuk source code repo sebelum image dibuild — dependency, lockfile, misconfig, secret:
+For source code before building an image: dependencies, lockfiles, misconfig, secrets:
 
 ```bash
 trivy fs --scanners vuln,misconfig,secret targets/php2shell-lab \
@@ -65,11 +65,11 @@ trivy config targets/php2shell-lab
 trivy fs --scanners secret .
 ```
 
-Folder lab PHP2Shell tidak punya lockfile dependency, jadi hasil `vuln` bisa kosong; yang dicari di sini adalah temuan misconfig/secret pada repo.
+The PHP2Shell lab folder has no dependency lockfiles, so `vuln` may be empty; what we look for here are misconfig/secret findings in the repo.
 
-## 4. Scan rootfs container
+## 4. Container rootfs scan
 
-Untuk container yang sudah berjalan atau audits offline:
+For running containers or offline audits:
 
 ```bash
 rm -rf runtime/rootfs && mkdir -p runtime/rootfs
@@ -79,20 +79,20 @@ trivy rootfs --severity CRITICAL,HIGH runtime/rootfs \
   | tee runtime/out/trivy-rootfs-8.2.34.txt
 ```
 
-Kalau container belum jalan, buat dari image tanpa start:
+If the container is not running, create it from the image without starting it:
 
 ```bash
 docker export $(docker create php:8.2.34-apache) | tar -x -C runtime/rootfs
 trivy rootfs --severity CRITICAL,HIGH runtime/rootfs
 ```
 
-## 5. Scan image VM
+## 5. VM image scan
 
-Untuk server virtual / appliance berupa disk image (qcow2, raw, vmdk) atau AMI/EBS AWS. Status: eksperimental (`trivy vm --help`).
+For virtual servers/appliances stored as disk images (qcow2, raw, vmdk) or AWS AMI/EBS. Status: experimental (`trivy vm --help`).
 
 ```bash
-# file disk VM lokal
-trivy vm --scanners vuln /path/ke/server-disk.qcow2 \
+# local VM disk file
+trivy vm --scanners vuln /path/to/server-disk.qcow2 \
   | tee runtime/out/trivy-vm-server.txt
 
 # AWS AMI / EBS snapshot
@@ -100,20 +100,20 @@ trivy vm --scanners vuln ami:ami-xxxxxxxxxxxxxxxxx
 trivy vm --scanners vuln ebs:snap-xxxxxxxxxxxxxxxxx
 ```
 
-Di repo ini tidak disertakan file VM; bagian ini panduan saat aset VM tersedia.
+No VM image is bundled in this repo; this section is guidance for when VM assets are available.
 
-## 6. Baca hasil & siapkan perbaikan
+## 6. Read results & prepare remediation
 
 ```bash
 grep -E '^Total:' runtime/out/trivy-image-8.2.34.txt
 grep -E 'CVE-|apache2' runtime/out/trivy-image-8.2.34.txt | head -20
 ```
 
-Untuk Skenario 03:
+For Scenario 03:
 
-- **PHP2Shell**: upgrade PHP ke versi fixed (`8.2.35` / `8.3.36` / `8.4.27` / `8.5.12`).
-- **Temuan paket OS/base image** (apache2 dll): upgrade paket OS di image target (`apt-get update && apt-get upgrade`) atau pakai base image lebih baru.
+- **PHP2Shell**: upgrade PHP to a fixed version (`8.2.35` / `8.3.36` / `8.4.27` / `8.5.12`).
+- **OS/base image package findings** (apache2 etc): upgrade OS packages in the target image (`apt-get update && apt-get upgrade`) or use a newer base image.
 
-> Lanjut ke [Skenario 03: Perbaiki manual](03-patch.md).
+> Next: [Scenario 03: Manual Remediation](03-patch.md).
 
-Shortcut opsional: `./demo.sh 2` (atau `TRIVY_SKIP_DB_UPDATE=1 ./demo.sh 2`).
+Optional shortcut: `./demo.sh 2` (or `TRIVY_SKIP_DB_UPDATE=1 ./demo.sh 2`).

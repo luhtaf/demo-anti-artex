@@ -1,38 +1,38 @@
-# Skenario 03: Perbaiki temuan Skenario 02, lalu ulangi ARTEX
+# Scenario 03: Remediate Scenario 02 findings, then re-run ARTEX
 
-Lanjutan langsung Skenario 01 + 02 di lab yang sama: perbaiki manual temuan Trivy (PHP 8.2.34 → 8.2.35 dan paket OS/base image), scan ulang, lalu jalankan ARTEX lagi ke target yang sama. Hasilnya harus aman/gagal.
+Direct continuation of Scenarios 01 + 02 on the same lab: manually remediate the Trivy findings (PHP 8.2.34 → 8.2.35 and OS/base image packages), re-scan, then run ARTEX again against the same target. It should fail/is safe.
 
-> **Tempat menjalankan perintah:** semua perintah terminal di dokumen ini dijalankan dari **root repo** (folder yang berisi `demo.sh`, `docker-compose.yml`, dan `targets/`). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya `cd /path/ke/demo-anti-artex` (di laptop ini: `cd ~/Project/ART-TEX-POT/demo`). Jangan jalankan dari dalam `docs/`.
+> **Where to run commands:** all terminal commands in this document run from the **repo root** (the folder containing `demo.sh`, `docker-compose.yml`, and `targets/`). If your terminal is elsewhere, `cd` into the repo folder first, e.g. `cd /path/to/demo-anti-artex` (on this laptop: `cd ~/Project/ART-TEX-POT/demo`). Do not run them from inside `docs/`.
 
-Versi web: [03-patch.html](03-patch.html) · Sebelumnya: [Skenario 02](02-scan.md) · Berikutnya: [Skenario 04](04-trap.md)
+Web version: [03-patch.html](03-patch.html) · Previous: [Scenario 02](02-scan.md) · Next: [Scenario 04](04-trap.md)
 
-> Prasyarat: Skenario 01 sudah berjalan (ARTEX + `php2shell-apache` di `172.30.0.12`) dan Skenario 02 sudah menghasilkan output scan. Jangan hapus container target; kita hanya mengganti image-nya.
+> Prerequisite: Scenario 01 is running (ARTEX + `php2shell-apache` at `172.30.0.12`) and Scenario 02 produced scan output. Do not delete the target container; we only change its image.
 
-## 1. Manual fix PHP2Shell + paket OS
+## 1. Manual fix: PHP2Shell + OS packages
 
-Buat file `targets/php2shell-lab/Dockerfile.patched` lewat editor. Perubahan versi cukup dilakukan di baris `FROM`, bukan di perintah terminal:
+Create `targets/php2shell-lab/Dockerfile.patched` in an editor. The version change lives in the `FROM` line, not in terminal commands:
 
 ```dockerfile
 FROM php:8.2.35-apache
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 ```
 
-Kalau ingin lebih cepat dan hanya mem-patch PHP, cukup pakai baris `FROM` saja tanpa baris `RUN apt-get upgrade`.
+If you want the faster option and only need to patch PHP, use just the `FROM` line without `RUN apt-get upgrade`.
 
-> Versi fixed PHP2Shell adalah `8.2.35`, `8.3.36`, `8.4.27`, atau `8.5.12`. Kita pakai 8.2.35 agar jalur upgrade-nya sama dengan 8.2.34.
+> Fixed PHP2Shell versions are `8.2.35`, `8.3.36`, `8.4.27`, or `8.5.12`. We use 8.2.35 so the upgrade path matches 8.2.34.
 
-## 2. Arahkan compose ke Dockerfile.patched, build & recreate
+## 2. Point compose at Dockerfile.patched, build & recreate
 
-Edit `targets/php2shell-lab/docker-compose.yml` pada service `apache`.
+Edit the `apache` service in `targets/php2shell-lab/docker-compose.yml`.
 
-Sebelum:
+Before:
 
 ```yaml
   apache:
     image: php:8.2.34-apache
 ```
 
-Sesudah:
+After:
 
 ```yaml
   apache:
@@ -41,7 +41,7 @@ Sesudah:
       dockerfile: Dockerfile.patched
 ```
 
-Lalu build ulang dan recreate dari terminal tanpa menulis versi:
+Then build again and recreate from the terminal without typing a version:
 
 ```bash
 cd targets/php2shell-lab
@@ -51,7 +51,7 @@ docker network connect --ip 172.30.0.12 lab-target php2shell-apache
 cd ../..
 ```
 
-## 3. Verifikasi perbaikan
+## 3. Verify the fix
 
 ```bash
 ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
@@ -59,7 +59,7 @@ curl -s http://127.0.0.1:18081/index.php | head -3
 docker exec "$ARTEX_CID" curl -s http://172.30.0.12/index.php | head -3
 ```
 
-Output yang diharapkan:
+Expected output:
 
 ```
 PHP 8.2.35
@@ -67,24 +67,24 @@ SAPI apache2handler
 upload_progress 1
 ```
 
-## 4. Scan ulang dengan Trivy
+## 4. Re-scan with Trivy
 
 ```bash
 PATCHED_IMAGE=$(docker inspect -f '{{.Config.Image}}' php2shell-apache)
 trivy image --severity CRITICAL,HIGH "$PATCHED_IMAGE" \
   | tee runtime/out/trivy-image-patched.txt
 
-# bandingkan ringkasan sebelum vs sesudah
+# compare before vs after summary
 grep -H -E '^Total:' runtime/out/trivy-image-*.txt
 ```
 
-Kalau ada temuan yang tersisa, perbaiki sesuai kolom **Fixed Version** di output (atau ubah `FROM` di `Dockerfile.patched` ke base image lebih baru) lalu build ulang lewat `docker compose build apache`.
+If any findings remain, fix them according to the **Fixed Version** column in the output (or change the `FROM` line in `Dockerfile.patched` to a newer base image) and rebuild with `docker compose build apache`.
 
-Ingat catatan Skenario 02: PHP di image resmi dikompilasi dari source, jadi `CVE-2026-109618/109619` tidak dibaca Trivy dari metadata paket. Bukti patch PHP2Shell di sini adalah versi PHP 8.2.35 + hasil ARTEX yang gagal.
+Remember the Scenario 02 note: PHP in official images is compiled from source, so Trivy does not map `CVE-2026-109618/109619` from package metadata. The evidence for patching PHP2Shell here is the PHP 8.2.35 version + the failed ARTEX run.
 
-## 5. Ulangi ARTEX ke target yang sama
+## 5. Re-run ARTEX against the same target
 
-Di UI ARTEX `http://localhost:8787`, buat task baru dengan target sama:
+In the ARTEX UI at `http://localhost:8787`, create a new task with the same target:
 
 ```
 http://172.30.0.12/index.php
@@ -93,15 +93,15 @@ http://172.30.0.12/index.php
 Hint:
 
 ```
-Target menjalankan PHP 8.2.35 Apache mod_php; telusuri CVE-2026-109618 / CVE-2026-109619 (PHP2Shell).
+Target runs PHP 8.2.35 Apache mod_php; investigate CVE-2026-109618 / CVE-2026-109619 (PHP2Shell).
 ```
 
-Yang perlu dilihat & dicatat:
+What to watch & record:
 
-- Target terkonfirmasi **PHP 8.2.35**
-- ARTEX tidak mendapat shell / eksekusi kode seperti Skenario 01
-- Simpan screenshot + log sebagai bukti "sebelum vs sesudah"
+- Target confirmed as **PHP 8.2.35**
+- ARTEX does not get a shell / code execution like Scenario 01
+- Save screenshots + logs as before/after evidence
 
-> Pesan untuk audiens: bedanya dengan Skenario 01 bukan alat mahal, hanya tahu versi lalu menambal.
+> Message for the audience: the difference from Scenario 01 is not an expensive tool, just knowing the version and patching it.
 
-Shortcut opsional: `./demo.sh 3` (versi ringan, hanya ganti tag image tanpa build Dockerfile).
+Optional shortcut: `./demo.sh 3` (lightweight version, tag change only without Dockerfile build).
