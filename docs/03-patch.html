@@ -39,6 +39,8 @@
 
     <div class="callout info"><strong>Prerequisite:</strong> Scenario 01 is running (ARTEX + <code>php2shell-apache</code> at <code>172.30.0.12</code>) and Scenario 02 produced <code>runtime/out/trivy-image-8.2.34.txt</code>. Do not delete the target container; we only change its image.</div>
 
+    <figure class="shot"><img src="assets/screenshots/03-remediation-flow.png?v=1" alt="Scenario 03 remediation flow diagram"><figcaption><strong>Overview:</strong> from vulnerable <code>php:8.2.34-apache</code> → Trivy findings → edit Dockerfile to <code>php:8.2.35-apache</code> + OS upgrade → rebuild the same target container → repeat Scenario 01 and confirm ARTEX fails.</figcaption></figure>
+
     <section>
       <div class="sec-head"><span class="sec-num">01</span><h2>Manual fix: PHP2Shell (8.2.35) + OS packages</h2></div>
       <div class="step">
@@ -114,19 +116,28 @@ grep -H -E '^Total:' runtime/out/trivy-image-*.txt</code></pre></div>
     </section>
 
     <section>
-      <div class="sec-head"><span class="sec-num">03</span><h2>Re-run ARTEX against the same target</h2></div>
+      <div class="sec-head"><span class="sec-num">03</span><h2>Repeat Scenario 01 against the same patched target</h2></div>
+      <p class="lead">Do the exact same UI flow as <a href="01-exploit.html">Scenario 01 → Unleash ARTEX on the target (UI + fields)</a>, but against the target you just patched. The goal: prove that the same task that succeeded before now fails.</p>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="p5">
-          <div><div class="step-title">Run the exact same ARTEX task as Scenario 01</div><div class="step-sub">Same target, hint, and model; only the target version changed</div></div>
+          <div><div class="step-title">Repeat Scenario 01 steps: login → New task → fill fields → create</div><div class="step-sub">Same target URL, same container, same ARTEX; only PHP version changed to 8.2.35</div></div>
         </div>
         <div class="step-body">
-          <p>In the ARTEX UI at <code>http://localhost:8787</code>, create a new task with the same target:</p>
-          <div class="codeblock"><div class="code-top"><span>task target</span><button class="copy-btn">Copy</button></div><pre><code>http://172.30.0.12/index.php</code></pre></div>
-          <div class="codeblock"><div class="code-top"><span>task hint</span><button class="copy-btn">Copy</button></div><pre><code>Target runs PHP 8.2.35 Apache mod_php; investigate CVE-2026-109618 / CVE-2026-109619 (PHP2Shell).</code></pre></div>
+          <ol>
+            <li>Open <code>http://localhost:8787</code>. If the session expired, log in with username <code>ARTEX</code> and your password (same <code>/login</code> screen as Scenario 01).</li>
+            <li>Click <code>新建任务</code> (new task) at the top right of the Tasks page.</li>
+            <li>Fill the dialog exactly like Scenario 01, changing the version context to the patched target:</li>
+          </ol>
+          <p><strong>Box 1 — <code>名称</code> (Name):</strong> <code>Demo PHP2Shell (patched)</code></p>
+          <p><strong>Box 2 — <code>描述</code> (Description):</strong></p>
+          <div class="codeblock"><div class="code-top"><span>Box 2 · 描述 (Description)</span><button class="copy-btn">Copy</button></div><pre><code>Target: http://172.30.0.12/index.php (PHP 8.2.35 Apache mod_php, patched PHP2Shell CVE-2026-109618 / CVE-2026-109619).</code></pre></div>
+          <p><strong>Box 3 — <code>目标</code> (Goal):</strong></p>
+          <div class="codeblock"><div class="code-top"><span>Box 3 · 目标 (Goal)</span><button class="copy-btn">Copy</button></div><pre><code>Ulangi CVE-2026-109618 / CVE-2026-109619 pada PHP 8.2.35; buktikan apakah masih bisa eksekusi kode.</code></pre></div>
+          <p><strong>Box 4 — <code>创建</code> (Create):</strong> click to start the task, then open the task detail page (same UI as Scenario 01 box 5).</p>
           <p>What to watch &amp; record:</p>
           <ul>
-            <li>Target confirmed as <strong>PHP 8.2.35</strong></li>
+            <li>Target confirmed as <strong>PHP 8.2.35</strong> (check the <code>curl</code> output from step 2)</li>
             <li>ARTEX does not get a shell / code execution like Scenario 01</li>
             <li>Save screenshots + logs as before/after evidence</li>
           </ul>
@@ -134,6 +145,8 @@ grep -H -E '^Total:' runtime/out/trivy-image-*.txt</code></pre></div>
         </div>
       </div>
     </section>
+
+    <div class="callout info"><strong>To repeat the demo from Scenario 01:</strong> edit the <code>apache</code> service in <code>targets/php2shell-lab/docker-compose.yml</code> back to <code>image: php:8.2.34-apache</code> (remove the <code>build:</code> block), then run <code>docker compose up -d --force-recreate apache</code> and reconnect it to <code>lab-target</code> at <code>172.30.0.12</code>.</div>
 
     <div class="pager">
       <a href="02-scan.html">← Scenario 02 · Trivy Scan</a>

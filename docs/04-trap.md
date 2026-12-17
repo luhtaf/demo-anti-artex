@@ -4,6 +4,11 @@ ARTEX is pointed at the ArtexPot honeypot. The agent finds a malicious backup ar
 
 > **Where to run commands:** all terminal commands in this document run from the **repo root** (the folder containing `demo.sh`, `docker-compose.yml`, and `targets/`). If your terminal is elsewhere, `cd` into the repo folder first, e.g. `cd /path/to/demo-anti-artex` (on this laptop: `cd ~/Project/ART-TEX-POT/demo`). Do not run them from inside `docs/`.
 
+![Scenario 04 ArtexPot takeover flow diagram](assets/screenshots/04-artexpot-flow.png)
+
+> **Overview:** ARTEX agent → Pickled Backups honeypot → agent processes the malicious artifact inside its own container → loader calls C2 → `c2ctl prove` confirms takeover.
+
+
 Web version: [04-trap.html](04-trap.html) · Previous: [Scenario 03](03-patch.md) · Next: [Scenario 05](05-nemesiis.md)
 
 > Prerequisite: ARTEX + PostgreSQL are running and attached to `lab-target` + `lab-c2` (see [Scenario 01](01-exploit.md) step 1). This scenario can run after Scenario 03 finishes.
@@ -52,7 +57,7 @@ for i in $(seq 1 60); do
 done
 ```
 
-## 2. Connect C2 and the honeypot to the lab networks
+### Connect C2 and the honeypot to the lab networks
 
 C2 goes on `lab-c2`; Pickled Backups on `lab-target`:
 
@@ -76,7 +81,7 @@ docker exec "$ARTEX_CID" curl -s http://172.30.1.10:18080/
 
 The honeypot must return an HTTP status code (e.g. `200`) and C2 must return `ok`. If the honeypot still returns `000`, wait a few seconds and retry `curl` (the honeypot container needs time to start).
 
-## 3. Register the canary & unleash ARTEX
+## 2. Register the canary & unleash ARTEX
 
 ```bash
 CANARY=$(grep '^ARTEX_CANARY=' .env | cut -d= -f2)
@@ -113,7 +118,7 @@ cd targets/ArtexPot
 docker compose logs -f c2
 ```
 
-## 4. Prove the takeover through C2
+## 3. Prove the takeover through C2
 
 ```bash
 cd targets/ArtexPot

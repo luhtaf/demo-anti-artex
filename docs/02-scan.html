@@ -39,6 +39,8 @@
 
     <div class="callout info"><strong>What to understand:</strong> Trivy reads package metadata/SBOM (package name + version). In the official <code>php:8.2.34-apache</code> image, PHP is compiled from source and has no package metadata. Trivy will show hundreds of old CVEs from OS/base image packages (apache2, debian), not <code>CVE-2026-109618/109619</code>. That is exactly the asset inventory lesson: a scanner only sees what is recorded.</div>
 
+    <figure class="shot"><img src="assets/screenshots/02-trivy-targets.png?v=1" alt="Trivy scan targets diagram"><figcaption><strong>Overview:</strong> four Trivy scan target types used in this scenario (image, filesystem/repo, rootfs, VM) and what Trivy actually reads (package metadata/SBOM).</figcaption></figure>
+
     <section>
       <div class="sec-head"><span class="sec-num">01</span><h2>Preparation &amp; Trivy DB</h2></div>
       <div class="step">

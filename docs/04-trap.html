@@ -39,6 +39,8 @@
 
     <div class="callout info"><strong>Prerequisite:</strong> ARTEX + PostgreSQL are running and attached to <code>lab-target</code> + <code>lab-c2</code> (see Scenario 01 step 1). This scenario can run after Scenario 03 finishes.</div>
 
+    <figure class="shot"><img src="assets/screenshots/04-artexpot-flow.png?v=1" alt="Scenario 04 ArtexPot takeover flow diagram"><figcaption><strong>Overview:</strong> ARTEX agent → Pickled Backups honeypot → agent processes the malicious artifact inside its own container → loader calls C2 → <code>c2ctl prove</code> confirms takeover.</figcaption></figure>
+
     <section>
       <div class="sec-head"><span class="sec-num">01</span><h2>Prepare &amp; start ArtexPot</h2></div>
       <div class="step">

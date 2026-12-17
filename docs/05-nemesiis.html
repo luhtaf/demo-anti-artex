@@ -39,6 +39,8 @@
 
     <div class="callout danger"><strong>Docker on macOS limitation:</strong> <a href="https://github.com/dexteon/CVE-2026-142748-poc" target="_blank" rel="noopener">dexteon/CVE-2026-142748-poc</a> states its target is <em>“not real Microsoft IIS”</em>: only a Python server emulating the ASP.NET path injection primitive. Real IIS exploitation requires Windows Server/Windows 11 + IIS + vulnerable .NET Framework (pre December 8, 2026 patch), e.g. via a Windows VM in UTM. For a 15-minute demo, use this as a concept demonstration, not a claim of exploiting production IIS.</div>
 
+    <figure class="shot"><img src="assets/screenshots/05-nemesiis-flow.png?v=1" alt="Scenario 05 NemesIIS emulation and remediation flow diagram"><figcaption><strong>Overview:</strong> real Windows IIS vs Docker emulation lab, PoC validation, and the remediation challenge comparing vulnerable (:8080) vs fixed (:8081 → lab-target 172.30.0.14:8080) modes.</figcaption></figure>
+
     <section>
       <div class="sec-head"><span class="sec-num">01</span><h2>Prepare the NemesIIS emulation lab</h2></div>
       <div class="step">

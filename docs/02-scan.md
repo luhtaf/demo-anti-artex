@@ -4,6 +4,11 @@ One scanner, four target types: container image, filesystem/repo, container root
 
 > **Where to run commands:** all terminal commands in this document run from the **repo root** (the folder containing `demo.sh`, `docker-compose.yml`, and `targets/`). If your terminal is elsewhere, `cd` into the repo folder first, e.g. `cd /path/to/demo-anti-artex` (on this laptop: `cd ~/Project/ART-TEX-POT/demo`). Do not run them from inside `docs/`.
 
+![Trivy scan targets diagram](assets/screenshots/02-trivy-targets.png)
+
+> **Overview:** four Trivy scan target types used in this scenario (image, filesystem/repo, rootfs, VM) and what Trivy actually reads (package metadata/SBOM).
+
+
 Web version: [02-scan.html](02-scan.html) · Previous: [Scenario 01](01-exploit.md) · Next: [Scenario 03](03-patch.md)
 
 > What to understand: Trivy reads package metadata/SBOM (package name + version). In the official `php:8.2.34-apache` image, PHP is compiled from source and has no package metadata. Trivy will show hundreds of old CVEs from OS/base image packages (apache2, debian), not `CVE-2026-109618/109619`. That is exactly the asset inventory lesson: a scanner only sees what is recorded.

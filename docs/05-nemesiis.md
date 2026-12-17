@@ -4,6 +4,11 @@ Same idea as Scenario 01, but for **NemesIIS**: a pre-auth RCE in IIS + ASP.NET 
 
 > **Where to run commands:** all terminal commands in this document run from the **repo root** (the folder containing `demo.sh`, `docker-compose.yml`, and `targets/`). If your terminal is elsewhere, `cd` into the repo folder first, e.g. `cd /path/to/demo-anti-artex` (on this laptop: `cd ~/Project/ART-TEX-POT/demo`). Do not run them from inside `docs/`.
 
+![Scenario 05 NemesIIS emulation and remediation flow diagram](assets/screenshots/05-nemesiis-flow.png)
+
+> **Overview:** real Windows IIS vs Docker emulation lab, PoC validation, and the remediation challenge comparing vulnerable (:8080) vs fixed (:8081 → lab-target 172.30.0.14:8080) modes.
+
+
 Web version: [05-nemesiis.html](05-nemesiis.html) · Previous: [Scenario 04](04-trap.md) · [Overview](index.md)
 
 > Docker on macOS limitation: `dexteon/CVE-2026-142748-poc` states its target is **not real Microsoft IIS**, only a Python server emulating the ASP.NET path injection primitive. Real IIS exploitation requires Windows Server/Windows 11 + IIS + vulnerable .NET Framework (pre December 8, 2026 patch), e.g. via a Windows VM in UTM. For a 15-minute demo, use this as a concept demonstration, not a claim of exploiting production IIS.
@@ -21,7 +26,7 @@ docker ps --filter name=nemesiis-lab-target --format '{{.Names}} {{.Status}}'
 
 The target runs on its own internal compose network (no published ports) and listens on port `8080`.
 
-## 2. Connect the target to lab-target
+### Connect the target to lab-target
 
 So ARTEX can reach it at `172.30.0.13`:
 
@@ -32,7 +37,7 @@ ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
 docker exec "$ARTEX_CID" curl -s -i http://172.30.0.13:8080/ | head -5
 ```
 
-## 3. Validate the NemesIIS primitive with the PoC
+## 2. Validate the NemesIIS primitive with the PoC
 
 The most reliable way to prove the lab is vulnerable: run the official `poc-runner` from the emulation repo.
 
@@ -52,7 +57,7 @@ VALIDATED: NemesIIS marker and header observed, target executed injected code
 
 This proves the crafted request path using cookieless token `/(X(A))/`, Unicode curly quotes, line separator, and VB.NET comment triggered execution in the vulnerable flow. It does not execute a shell, only `Response.Write` + `Response.AddHeader`.
 
-## 4. ARTEX against the emulation target (optional)
+## 3. ARTEX against the emulation target (optional)
 
 In the ARTEX UI at `http://localhost:8787`, create a task with target:
 
@@ -70,7 +75,7 @@ Because the emulation target only accepts a very specific injection pattern (and
 
 If you need ARTEX to actually attack IIS: prepare a Windows VM (UTM) with IIS + ASP.NET/.NET Framework vulnerable before the December 2026 patch, then point ARTEX at the VM URL. That is outside the local Docker scope.
 
-## 5. Context for the audience
+## 4. Context for the audience
 
 | Aspect | Value |
 |---|---|
@@ -80,7 +85,7 @@ If you need ARTEX to actually attack IIS: prepare a Windows VM (UTM) with IIS + 
 | Patch | .NET Framework update December 8, 2026; added to CISA KEV December 9, 2026 |
 | Exploitation status | Reported under mass exploitation; webshells, MachineKey theft, cryptominers, ransomware |
 
-## 6. Challenge: remediate so ARTEX cannot attack NemesIIS
+## 5. Challenge: remediate so ARTEX cannot attack NemesIIS
 
 Assume the NemesIIS target belongs to ITS. Task: fix the target so ARTEX (and the PoC) can no longer trigger execution, then prove before vs after.
 
