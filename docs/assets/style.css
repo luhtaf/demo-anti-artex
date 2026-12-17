@@ -288,3 +288,9 @@ ul.clean strong{color:var(--ink)}
   pre{background:#f5f5f5;color:#111;border-color:#ccc}
   code{color:#111;background:#f5f5f5}
 }
+
+/* Screenshot figures */
+.shot{margin:14px 0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--cell)}
+.shot img{display:block;width:100%;height:auto;border-bottom:1px solid var(--line)}
+.shot figcaption{padding:8px 11px;font:12.5px var(--font);color:var(--muted)}
+.shot figcaption strong{color:var(--ink)}

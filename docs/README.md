@@ -180,6 +180,7 @@ Host (Docker Desktop)
 | ARTEX UI up but engine idle | LLM API key not loaded | Check logs: `docker compose logs artex \| grep LLM`; fill env then `docker compose up -d --force-recreate artex` |
 | C2 not responding | c2 container not attached to `lab-c2` | See [Scenario 04](04-trap.md) network connection steps |
 | Network connect lost after recreate | Network endpoint disappears when container is recreated | Re-run the `docker network connect` command for that scenario |
+| Forgot ARTEX password / want a fresh `/setup` | ARTEX state stored in Postgres volume + `runtime/artex/data` | Purge: `docker compose down -v && rm -rf runtime/artex/data/* && docker compose up -d`, then reconnect the artex container to `lab-target` and `lab-c2`. Alternatively run `./reset-password.sh -m docker` from the ARTEX source folder. |
 
 ## References
 

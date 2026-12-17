@@ -251,6 +251,7 @@ docker build -f lab/artex.Dockerfile --build-arg TARGETARCH=$ARCH -t artex-demo:
             <tr><td>ARTEX UI up but engine idle</td><td>LLM API key not loaded</td><td>Check log: <code>docker compose logs artex \| grep LLM</code>; fill env then <code>docker compose up -d --force-recreate artex</code></td></tr>
             <tr><td>C2 not responding</td><td>c2 container not attached to <code>lab-c2</code></td><td>See <a href="04-trap.html">Scenario 04</a> network steps</td></tr>
             <tr><td>Network connect lost after recreate</td><td>Network endpoint disappears when container is recreated</td><td>Re-run the <code>docker network connect</code> command for that scenario</td></tr>
+            <tr><td>Forgot ARTEX password / want a fresh <code>/setup</code></td><td>ARTEX state stored in Postgres volume + <code>runtime/artex/data</code></td><td>Purge: <code>docker compose down -v &amp;&amp; rm -rf runtime/artex/data/* &amp;&amp; docker compose up -d</code>, then reconnect the artex container to <code>lab-target</code> and <code>lab-c2</code>. Alternatively run <code>./reset-password.sh -m docker</code> from the ARTEX source folder.</td></tr>
           </tbody>
         </table>
       </div>
