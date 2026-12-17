@@ -2,6 +2,8 @@
 
 Mirip Skenario 01, tapi targetnya adalah alur rentan **NemesIIS**: pre-auth RCE di IIS + ASP.NET (.NET Framework) yang dipublikasikan Desember 2026. Karena Windows/IIS tidak bisa berjalan sebagai Linux container di Docker Desktop macOS, skenario ini memakai lab emulasi Docker + PoC resmi, dengan catatan jujur soal batasannya.
 
+> **Tempat menjalankan perintah:** semua perintah terminal di dokumen ini dijalankan dari **root repo** (folder yang berisi `demo.sh`, `docker-compose.yml`, dan `targets/`). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya `cd /path/ke/demo-anti-artex` (di laptop ini: `cd ~/Project/ART-TEX-POT/demo`). Jangan jalankan dari dalam `docs/`.
+
 Versi web: [05-nemesiis.html](05-nemesiis.html) · Sebelumnya: [Skenario 04](04-trap.md) · [Ikhtisar](index.md)
 
 > Batas kemampuan Docker di macOS: repo `dexteon/CVE-2026-142748-poc` menyatakan target-nya **not real Microsoft IIS** — hanya server Python yang mengemulasikan primitive injeksi path ASP.NET. Eksploitasi IIS asli butuh Windows Server/Windows 11 + IIS + .NET Framework rentan (sebelum patch 8 Des 2026), misalnya lewat VM Windows di UTM. Untuk demo 15 menit, pakai ini sebagai demonstrasi konsep, bukan klaim exploit IIS produksi.

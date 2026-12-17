@@ -98,6 +98,8 @@ Because ARTEX runs inside Docker, use `host.docker.internal` to reach services o
 
 ## Quickstart
 
+> **Where to run commands:** all terminal commands in this README and the docs are run from the **repo root** (the folder containing `demo.sh`, `docker-compose.yml`, and `targets/`). If your terminal is elsewhere, `cd` into the repo folder first. Do not run them from inside `docs/`.
+
 The web guide is the main reference (complete manual steps live on each page). The script below is just an optional shortcut:
 
 ```bash

@@ -42,6 +42,10 @@
       <p>Lima skenario yang mengikuti satu alur cerita: ARTEX masuk lewat CVE lama, inventaris/scan melihatnya, kita perbaiki manual, lalu penyerang dijebak. Semua target berjalan di network Docker internal; hanya ARTEX yang punya egress untuk memanggil LLM API.</p>
     </header>
 
+    <div class="callout info"><strong>Tempat menjalankan perintah:</strong> semua perintah terminal di halaman ini dijalankan dari <strong>root repo</strong> (folder yang berisi <code>demo.sh</code>, <code>docker-compose.yml</code>, dan <code>targets/</code>). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya <code>cd /path/ke/demo-anti-artex</code> (di laptop ini: <code>cd ~/Project/ART-TEX-POT/demo</code>). Jangan jalankan dari dalam <code>docs/</code>.</div>
+
+
+
     <section id="skenario">
       <div class="sec-head"><span class="sec-num">00</span><h2>Lima skenario</h2></div>
       <div class="cards">
@@ -93,7 +97,7 @@
           <div><div class="step-title">Clone repo &amp; siapkan <code>.env</code></div><div class="step-sub">Jangan commit .env — sudah masuk .gitignore</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>git clone https://github.com/luhtaf/demo-anti-artex.git
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>git clone https://github.com/luhtaf/demo-anti-artex.git
 cd demo-anti-artex
 cp env.example .env</code></pre></div>
           <p>Edit <code>.env</code>, minimal isi:</p>
@@ -161,7 +165,7 @@ ARTEX_CANARY=artexcanary-i1-xxxxxxxx # 8 hex acak</code></pre></div>
           <div><div class="step-title">Buat network Docker lab</div><div class="step-sub">Subnet harus persis agar IP statis cocok</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>docker network create artex-edge
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>docker network create artex-edge
 docker network create --internal --subnet 172.30.0.0/24 lab-target
 docker network create --internal --subnet 172.30.1.0/24 lab-c2</code></pre></div>
         </div>
@@ -175,7 +179,7 @@ docker network create --internal --subnet 172.30.1.0/24 lab-c2</code></pre></div
         <div class="step-body">
           <p><strong>Opsi cepat:</strong> <code>./demo.sh setup</code> membuat network, membuat canary bila kosong, build frontend Next.js, build binary Linux ARTEX, dan build image <code>artex-demo:0.3.15</code>. Target lab sudah tersedia di folder <code>targets/</code> di repo (tidak perlu clone).</p>
           <p><strong>Opsi manual:</strong></p>
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>mkdir -p runtime/artex runtime/out
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>mkdir -p runtime/artex runtime/out
 cp -R "$ARTEX_SOURCE_DIR" runtime/artex
 
 cd runtime/artex/web &amp;&amp; npm ci &amp;&amp; npm run build:static &amp;&amp; cd ../..

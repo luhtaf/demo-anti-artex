@@ -2,6 +2,8 @@
 
 Satu scanner, empat jenis target: image container, filesystem/repo, rootfs container, dan image VM. Skenario ini **tidak menyalakan lab/container baru** — hanya scan artefak yang sama dari Skenario 01.
 
+> **Tempat menjalankan perintah:** semua perintah terminal di dokumen ini dijalankan dari **root repo** (folder yang berisi `demo.sh`, `docker-compose.yml`, dan `targets/`). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya `cd /path/ke/demo-anti-artex` (di laptop ini: `cd ~/Project/ART-TEX-POT/demo`). Jangan jalankan dari dalam `docs/`.
+
 Versi web: [02-scan.html](02-scan.html) · Sebelumnya: [Skenario 01](01-exploit.md) · Berikutnya: [Skenario 03](03-patch.md)
 
 > Yang perlu dipahami: Trivy membaca metadata package/SBOM (nama paket + versi). Di image resmi `php:8.2.34-apache`, PHP dikompilasi dari source sehingga tidak punya metadata paket. Trivy akan menampilkan ratusan CVE lama dari paket OS/base image (apache2, debian), bukan `CVE-2026-109618/109619`. Itu justru pelajaran inventaris: scanner hanya melihat yang tercatat.

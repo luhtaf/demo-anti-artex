@@ -4,6 +4,8 @@ Panduan markdown untuk dibaca langsung di GitHub. Versi web interaktif (dengan c
 
 Lima skenario dalam satu alur: ARTEX masuk lewat CVE lama, inventaris/scan melihatnya, kita perbaiki manual, lalu penyerang dijebak. Semua target berjalan di network Docker internal; hanya ARTEX yang punya egress untuk memanggil LLM API.
 
+> **Tempat menjalankan perintah:** semua perintah terminal di dokumen ini dijalankan dari **root repo** (folder yang berisi `demo.sh`, `docker-compose.yml`, dan `targets/`). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya `cd /path/ke/demo-anti-artex` (di laptop ini: `cd ~/Project/ART-TEX-POT/demo`). Jangan jalankan dari dalam `docs/`.
+
 ## Daftar isi
 
 - [Skenario 01: ARTEX → PHP2Shell](01-exploit.md)

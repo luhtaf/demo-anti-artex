@@ -2,6 +2,8 @@
 
 Lanjutan langsung Skenario 01 + 02 di lab yang sama: perbaiki manual temuan Trivy (PHP 8.2.34 → 8.2.35 dan paket OS/base image), scan ulang, lalu jalankan ARTEX lagi ke target yang sama. Hasilnya harus aman/gagal.
 
+> **Tempat menjalankan perintah:** semua perintah terminal di dokumen ini dijalankan dari **root repo** (folder yang berisi `demo.sh`, `docker-compose.yml`, dan `targets/`). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya `cd /path/ke/demo-anti-artex` (di laptop ini: `cd ~/Project/ART-TEX-POT/demo`). Jangan jalankan dari dalam `docs/`.
+
 Versi web: [03-patch.html](03-patch.html) · Sebelumnya: [Skenario 02](02-scan.md) · Berikutnya: [Skenario 04](04-trap.md)
 
 > Prasyarat: Skenario 01 sudah berjalan (ARTEX + `php2shell-apache` di `172.30.0.12`) dan Skenario 02 sudah menghasilkan output scan. Jangan hapus container target; kita hanya mengganti image-nya.

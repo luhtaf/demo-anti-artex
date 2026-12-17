@@ -35,6 +35,10 @@
       <p>Satu scanner, empat jenis target. Panduan ini menunjukkan cara memindai image container target, filesystem/repo, rootfs container, dan image VM — lalu cara membaca temuannya untuk diperbaiki di Skenario 03.</p>
     </header>
 
+    <div class="callout info"><strong>Tempat menjalankan perintah:</strong> semua perintah terminal di halaman ini dijalankan dari <strong>root repo</strong> (folder yang berisi <code>demo.sh</code>, <code>docker-compose.yml</code>, dan <code>targets/</code>). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya <code>cd /path/ke/demo-anti-artex</code> (di laptop ini: <code>cd ~/Project/ART-TEX-POT/demo</code>). Jangan jalankan dari dalam <code>docs/</code>.</div>
+
+
+
     <div class="callout info"><strong>Yang perlu dipahami:</strong> Trivy membaca metadata package/SBOM (nama paket + versi). Di image resmi <code>php:8.2.34-apache</code>, PHP dikompilasi dari source sehingga tidak punya metadata paket — Trivy akan menampilkan ratusan CVE lama dari paket OS/base image (apache2, debian), bukan <code>CVE-2026-109618/109619</code>. Itu justru pelajaran inventaris: scanner hanya melihat yang tercatat.</div>
 
     <section>
@@ -45,10 +49,10 @@
           <div><div class="step-title">Cek Trivy dan perbarui vulnerability DB</div><div class="step-sub">Butuh Docker menyala untuk scan image/rootfs</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>trivy --version
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>trivy --version
 trivy image --download-db-only</code></pre></div>
           <p>Kalau jaringan lambat / sudah punya DB cache, tambahkan <code>--skip-db-update</code> di perintah scan di bawah, atau pakai <code>timeout 120 trivy ...</code>.</p>
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>mkdir -p runtime/out</code></pre></div>
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>mkdir -p runtime/out</code></pre></div>
         </div>
       </div>
     </section>
@@ -62,10 +66,10 @@ trivy image --download-db-only</code></pre></div>
           <div><div class="step-title">Scan image target <code>php:8.2.34-apache</code></div><div class="step-sub">Simpan output untuk dibandingkan di Skenario 03</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>trivy image --severity CRITICAL,HIGH php:8.2.34-apache \
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>trivy image --severity CRITICAL,HIGH php:8.2.34-apache \
   | tee runtime/out/trivy-image-8.2.34.txt</code></pre></div>
           <p>Kalau DB cache sudah ada dan jaringan lambat:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>trivy image --skip-db-update --severity CRITICAL,HIGH php:8.2.34-apache \
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>trivy image --skip-db-update --severity CRITICAL,HIGH php:8.2.34-apache \
   | tee runtime/out/trivy-image-8.2.34.txt</code></pre></div>
           <p>Contoh ringkasan yang akan terlihat (angka bisa berubah mengikuti DB):</p>
           <div class="codeblock"><div class="code-top"><span>output (contoh)</span><button class="copy-btn">Copy</button></div><pre><code>php:8.2.34-apache (debian 13.7)
@@ -92,13 +96,13 @@ Total: 503 (HIGH: 488, CRITICAL: 15)
           <div><div class="step-title">Scan folder lab PHP2Shell dan repo demo</div><div class="step-sub">Cakupan bisa dipilih: vuln, misconfig, secret</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>trivy fs --scanners vuln,misconfig,secret targets/php2shell-lab \
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>trivy fs --scanners vuln,misconfig,secret targets/php2shell-lab \
   | tee runtime/out/trivy-fs-php2shell.txt
 
 trivy fs --severity CRITICAL,HIGH . \
   | tee runtime/out/trivy-fs-repo.txt</code></pre></div>
           <p>Untuk folder yang hanya berisi konfigurasi/Dockerfile, fokuskan ke misconfig:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>trivy config targets/php2shell-lab
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>trivy config targets/php2shell-lab
 trivy fs --scanners secret .</code></pre></div>
           <p>Catatan: folder lab PHP2Shell tidak punya lockfile dependency, jadi hasil <code>vuln</code> bisa kosong — itu normal. Yang dicari di sini adalah temuan misconfig/secret pada repo.</p>
         </div>
@@ -114,13 +118,13 @@ trivy fs --scanners secret .</code></pre></div>
           <div><div class="step-title">Export rootfs container target lalu scan</div><div class="step-sub">Bisa juga pakai container php2shell-apache dari Skenario 01</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>rm -rf runtime/rootfs &amp;&amp; mkdir -p runtime/rootfs
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>rm -rf runtime/rootfs &amp;&amp; mkdir -p runtime/rootfs
 docker export php2shell-apache | tar -x -C runtime/rootfs
 
 trivy rootfs --severity CRITICAL,HIGH runtime/rootfs \
   | tee runtime/out/trivy-rootfs-8.2.34.txt</code></pre></div>
           <p>Kalau container belum jalan, buat dari image tanpa start:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>docker export $(docker create php:8.2.34-apache) | tar -x -C runtime/rootfs
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>docker export $(docker create php:8.2.34-apache) | tar -x -C runtime/rootfs
 trivy rootfs --severity CRITICAL,HIGH runtime/rootfs</code></pre></div>
           <p><code>rootfs</code> cocok untuk audit offline karena tidak butuh Docker daemon saat scan. Hasilnya mirip scan image untuk paket OS (503 temuan pada versi ini).</p>
         </div>
@@ -136,7 +140,7 @@ trivy rootfs --severity CRITICAL,HIGH runtime/rootfs</code></pre></div>
           <div><div class="step-title">Contoh perintah <code>trivy vm</code> (eksperimental)</div><div class="step-sub">Sesuaikan path/ID dengan VM milik Anda</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code># file disk VM lokal (qcow2 / raw / vmdk)
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code># file disk VM lokal (qcow2 / raw / vmdk)
 trivy vm --scanners vuln /path/ke/server-disk.qcow2 \
   | tee runtime/out/trivy-vm-server.txt
 
@@ -157,7 +161,7 @@ trivy vm --scanners vuln ebs:snap-xxxxxxxxxxxxxxxxx</code></pre></div>
         </div>
         <div class="step-body">
           <p>Ambil 2–3 baris temuan dari <code>runtime/out/trivy-image-8.2.34.txt</code>:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>grep -E '^Total:' runtime/out/trivy-image-8.2.34.txt
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>grep -E '^Total:' runtime/out/trivy-image-8.2.34.txt
 grep -E 'CVE-|apache2' runtime/out/trivy-image-8.2.34.txt | head -20</code></pre></div>
           <p>Untuk Skenario 03, perbaikan manual yang akan dilakukan:</p>
           <ul>

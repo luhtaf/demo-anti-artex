@@ -35,6 +35,10 @@
       <p>Ini lanjutan langsung Skenario 01 + 02 di lab yang sama: perbaiki manual temuan Trivy (PHP 8.2.34 → 8.2.35 dan paket OS/base image), scan ulang sampai bersih, lalu jalankan ARTEX lagi ke target yang sama — hasilnya harus aman/gagal.</p>
     </header>
 
+    <div class="callout info"><strong>Tempat menjalankan perintah:</strong> semua perintah terminal di halaman ini dijalankan dari <strong>root repo</strong> (folder yang berisi <code>demo.sh</code>, <code>docker-compose.yml</code>, dan <code>targets/</code>). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya <code>cd /path/ke/demo-anti-artex</code> (di laptop ini: <code>cd ~/Project/ART-TEX-POT/demo</code>). Jangan jalankan dari dalam <code>docs/</code>.</div>
+
+
+
     <div class="callout info"><strong>Prasyarat:</strong> Skenario 01 sudah berjalan (ARTEX + <code>php2shell-apache</code> di <code>172.30.0.12</code>) dan Skenario 02 sudah menghasilkan <code>runtime/out/trivy-image-8.2.34.txt</code>. Jangan hapus container target; kita hanya mengganti image-nya.</div>
 
     <section>
@@ -66,7 +70,7 @@ RUN apt-get update &amp;&amp; apt-get upgrade -y &amp;&amp; rm -rf /var/lib/apt/
       context: .
       dockerfile: Dockerfile.patched</code></pre></div>
           <p>Lalu build ulang dan recreate dari terminal tanpa menulis versi:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/php2shell-lab
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/php2shell-lab
 docker compose build apache
 docker compose up -d --force-recreate apache
 docker network connect --ip 172.30.0.12 lab-target php2shell-apache
@@ -84,7 +88,7 @@ cd ../..</code></pre></div>
           <div><div class="step-title">Pastikan target sekarang melaporkan PHP 8.2.35</div><div class="step-sub">Dari laptop dan dari container ARTEX</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
 curl -s http://127.0.0.1:18081/index.php | head -3
 docker exec "$ARTEX_CID" curl -s http://172.30.0.12/index.php | head -3</code></pre></div>
           <p>Output yang diharapkan:</p>
@@ -99,7 +103,7 @@ upload_progress 1</code></pre></div>
           <div><div class="step-title">Scan ulang dengan Trivy</div><div class="step-sub">Bandingkan dengan hasil Skenario 02</div></div>
         </div>
         <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal</span><button class="copy-btn">Copy</button></div><pre><code>PATCHED_IMAGE=$(docker inspect -f '{{.Config.Image}}' php2shell-apache)
+          <div class="codeblock"><div class="code-top"><span>terminal · dari root repo</span><button class="copy-btn">Copy</button></div><pre><code>PATCHED_IMAGE=$(docker inspect -f '{{.Config.Image}}' php2shell-apache)
 trivy image --severity CRITICAL,HIGH "$PATCHED_IMAGE" \
   | tee runtime/out/trivy-image-patched.txt
 

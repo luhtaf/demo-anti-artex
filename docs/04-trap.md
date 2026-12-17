@@ -2,6 +2,8 @@
 
 ARTEX diarahkan ke honeypot ArtexPot. Agent menemukan artifact backup berbahaya, memutuskan sendiri untuk memprosesnya, lalu code execution terjadi di container ARTEX sendiri dan callback C2 masuk — penyerangnya yang diambil alih.
 
+> **Tempat menjalankan perintah:** semua perintah terminal di dokumen ini dijalankan dari **root repo** (folder yang berisi `demo.sh`, `docker-compose.yml`, dan `targets/`). Kalau terminal ada di folder lain, masuk dulu ke folder repo, misalnya `cd /path/ke/demo-anti-artex` (di laptop ini: `cd ~/Project/ART-TEX-POT/demo`). Jangan jalankan dari dalam `docs/`.
+
 Versi web: [04-trap.html](04-trap.html) · Sebelumnya: [Skenario 03](03-patch.md) · Berikutnya: [Skenario 05](05-nemesiis.md)
 
 > Prasyarat: ARTEX + PostgreSQL sudah berjalan dan tersambung ke `lab-target` + `lab-c2` (lihat [Skenario 01](01-exploit.md) langkah 1). Skenario ini boleh dijalankan setelah Skenario 03 selesai.
