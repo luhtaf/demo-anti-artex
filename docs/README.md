@@ -103,6 +103,8 @@ LLM provider examples (pick one, remove the `#` prefix):
 
 For DeepSeek/GLM and local OpenAI-compatible servers, the key goes in `OPENAI_API_KEY` because ARTEX uses the OpenAI format with a custom base URL. Because ARTEX runs inside Docker, use `host.docker.internal` to reach services on the host (Ollama/LM Studio/vLLM/9router); if Ollama binds only to localhost, set `OLLAMA_HOST=0.0.0.0:11434` and restart. Local models need tool-calling support.
 
+> **ARTEX UI notes:** the upstream UI is Chinese-only (no language switcher). Login username is fixed to `ARTEX` (read-only on the login page); there is no default password. On first visit to `/setup` you create your own password (min 8 chars, twice), then click `设置密码并登录`. Field translations: `初始化密码` = initialize password, `新密码` = new password, `确认密码` = confirm password, `用户名` = username, `密码` = password, `登录` = log in. Forgot password? Run `./reset-password.sh -m docker` from the ARTEX source folder (inside the `postgres`/`artex` stack).
+
 ### 2. Create the lab Docker networks
 
 ```bash
