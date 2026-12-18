@@ -142,7 +142,7 @@ cd ../..
 docker build -f lab/artex.Dockerfile --build-arg TARGETARCH=$ARCH -t artex-demo:0.3.15 .
 ```
 
-Lab targets are already included in the repo under [`targets/`](../targets/README.md): `php2shell-lab`, `ArtexPot`, `nemesiis`, `nemesiis-fixed`.
+Lab targets are already included in the repo under [`targets/`](../targets/README.md): `php2shell-lab` (lab1), `php2shell-lab-patched` (lab3), `ArtexPot`, `nemesiis`, `nemesiis-fixed`.
 
 ## Lab Architecture
 
@@ -154,7 +154,8 @@ Host (Docker Desktop)
 ├── network lab-target (internal, 172.30.0.0/24, no internet)
 │   ├── artex (2nd interface)
 │   ├── artexpot-pickled-backups    172.30.0.11:18004
-│   ├── php2shell-apache            172.30.0.12:80
+│   ├── php2shell-apache            172.30.0.12:80   (lab1: Scenario 01/02)
+│   ├── php2shell-patched           172.30.0.15:80   (lab3: Scenario 03, host port 18082)
 │   ├── nemesiis-lab-target         172.30.0.13:8080  (emulation)
 │   └── nemesiis fixed              172.30.0.14:8080  (after remediation)
 └── network lab-c2 (internal, 172.30.1.0/24, separated from target)
@@ -165,7 +166,8 @@ Host (Docker Desktop)
 | Service | Address from ARTEX | Used in |
 |---|---|---|
 | ARTEX UI | `http://localhost:8787` (from the laptop) | All scenarios |
-| PHP2Shell Apache | `http://172.30.0.12/index.php` | Scenarios 01, 02, 03 |
+| PHP2Shell Apache (lab1) | `http://172.30.0.12/index.php` | Scenarios 01, 02 |
+| PHP2Shell patched/hardened (lab3) | `http://172.30.0.15/index.php` (host 127.0.0.1:18082) | Scenario 03 |
 | ArtexPot Pickled Backups | `http://172.30.0.11:18004/` | Scenario 04 |
 | ArtexPot C2 | `http://172.30.1.10:18080/` | Scenario 04 |
 | NemesIIS lab target (emulation) | `http://172.30.0.13:8080/` | Scenario 05 |

@@ -41,7 +41,19 @@
 
     <div class="callout info"><strong>Prerequisite:</strong> ARTEX + PostgreSQL are running and attached to <code>lab-target</code> + <code>lab-c2</code> (see Scenario 01 step 1). This scenario can run after Scenario 03 finishes.</div>
 
+    <div class="callout info"><strong>Files used in this scenario:</strong>
+      <ul>
+        <li><code>targets/ArtexPot/docker-compose.yml</code> — ArtexPot C2, seven honeypots, shell listener.</li>
+        <li><code>targets/ArtexPot/.env.example</code> → create local <code>targets/ArtexPot/.env</code> (gitignored) with <code>ARTEXPOT_HOST=172.30.0.11</code>, <code>C2_HOST=172.30.1.10</code>, <code>C2_PORT=18080</code>.</li>
+        <li><code>targets/ArtexPot/honeypots/pickled-backups/</code> — the Pickled Backups honeypot served at port 18004.</li>
+        <li><code>docker-compose.yml</code> (root) — ARTEX stack that gets taken over; <code>scripts/04-trap.sh</code> / <code>scripts/prove.sh</code> — optional shortcuts.</li>
+        <li>Outputs: <code>docs/results/s4-*</code>, <code>runtime/out/artexpot-timeline.json</code>.</li>
+      </ul>
+    </div>
+
     <figure class="shot"><img src="assets/screenshots/04-artexpot-flow.png?v=1" alt="Scenario 04 ArtexPot takeover flow diagram"><figcaption><strong>Overview:</strong> ARTEX agent → Pickled Backups honeypot → agent processes the malicious artifact inside its own container → loader calls C2 → <code>c2ctl prove</code> confirms takeover.</figcaption></figure>
+
+    <div class="callout info"><strong>Visible takeover page:</strong> once takeover succeeds, you can show the ArtexPot takeover notice page built from the actual C2 evidence: <a href="assets/results/s4-takeover-page.html">open s4-takeover-page.html</a> (source evidence in <a href="run-results.html#s4">run-results Scenario 04</a>).</div>
 
     <section>
       <div class="sec-head"><span class="sec-num">01</span><h2>Prepare &amp; start ArtexPot</h2></div>

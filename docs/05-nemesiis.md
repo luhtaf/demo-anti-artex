@@ -13,6 +13,13 @@ Web version: [05-nemesiis.html](05-nemesiis.html) · Previous: [Scenario 04](04-
 
 > Docker on macOS limitation: `dexteon/CVE-2026-142748-poc` states its target is **not real Microsoft IIS**, only a Python server emulating the ASP.NET path injection primitive. Real IIS exploitation requires Windows Server/Windows 11 + IIS + vulnerable .NET Framework (pre December 8, 2026 patch), e.g. via a Windows VM in UTM. For a 15-minute demo, use this as a concept demonstration, not a claim of exploiting production IIS.
 
+> **Files used in this scenario:**
+> - `targets/nemesiis/docker-compose.yml` — emulation target (`nemesiis-lab-target`) + official `poc-runner`
+> - `targets/nemesiis/poc.py`, `run_poc.sh`, `lab_target/` — PoC and emulated vulnerable server
+> - `targets/nemesiis-fixed/docker-compose.yml` — vulnerable (`:8080`) vs fixed (`:8081`) comparison lab
+> - `targets/nemesiis-fixed/scripts/demo.py` — comparison runner; `targets/nemesiis-fixed/lab/` — app code for both modes
+> - Outputs: `docs/results/s5-*`
+
 ## 1. Prepare the NemesIIS emulation lab
 
 The emulation lab is already in the repo: `targets/nemesiis` (copied from `dexteon/CVE-2026-142748-poc`).

@@ -1,0 +1,12 @@
+services:
+  apache:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: php2shell-patched:8.2.35
+    container_name: php2shell-patched
+    volumes:
+      - ./webroot:/var/www/html
+      - ./php-apache.ini:/usr/local/etc/php/php.ini
+    ports:
+      - "127.0.0.1:18082:80"

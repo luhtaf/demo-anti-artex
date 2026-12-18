@@ -8,7 +8,7 @@ Five demo scenarios, all running locally in Docker, with a Read-the-Docs-style s
 |---|---|---|
 | 01 | **ARTEX → PHP2Shell** | ARTEX attacks a vulnerable PHP 8.2.34 target running PHP2Shell (`CVE-2026-109618` / `CVE-2026-109619`) |
 | 02 | **Trivy Scan** | How to scan **image, fs/repo, rootfs, vm**. Does not start a new lab, only scans the same artifact |
-| 03 | **Manual Remediation** | Continuation of Scenario 02 on the same lab: manually upgrade PHP to 8.2.35 + OS packages, re-scan, re-run ARTEX and confirm it fails/is safe |
+| 03 | **Manual Remediation** | Dedicated patched target **lab3** (`targets/php2shell-lab-patched/`, Dockerfile PHP 8.2.35 + hardened, port 18082 / IP 172.30.0.15): start it, scan, run the same Scenario 01 task against it and confirm 0 findings/no shell |
 | 04 | **ARTEX → ArtexPot** | ARTEX is pointed at the ArtexPot honeypot. The agent takes a malicious backup artifact, its container gets taken over, and a C2 callback arrives |
 | 05 | **ARTEX → NemesIIS** | Same idea as Scenario 01, but for `CVE-2026-142748` (IIS/ASP.NET) using a Docker emulation lab + a **remediation challenge** switching to fixed mode |
 
@@ -30,7 +30,7 @@ Executed run evidence (Scenario 01 → 05): **[docs/run-results.html](docs/run-r
 
 Page features: navigation search, breadcrumb with an Edit on GitHub link, an "On this page" table of contents on the right, per-page progress checklists, and Copy buttons on every command block. The docs use the **Notebook** standard theme (grid paper, ink blue, terminal green, red only for threats, yellow highlighter, Calibri + Consolas).
 
-> **One lab for Scenarios 01–03:** ARTEX + the `php2shell-apache` target at `172.30.0.12` stay up in the same lab. Scenario 02 does not start any new container (Trivy scan only). Scenario 03 remediates the same target container and reconnects it at the same IP. Scenario 04 uses the ArtexPot stack; Scenario 05 uses the NemesIIS emulation lab.
+> **Separate lab1 / lab2 / lab3 targets:** ARTEX + `php2shell-apache` (`targets/php2shell-lab`, PHP 8.2.34, `172.30.0.12`, host port 18081) are used for Scenarios 01 and 02. Scenario 03 uses a separate patched target **lab3** at `targets/php2shell-lab-patched/` (`Dockerfile` PHP 8.2.35, `docker-compose.yml` service `apache`, container `php2shell-patched`, host port 18082, IP `172.30.0.15`, `upload_progress` Off, no `vuln.php`). Lab1 and lab3 coexist without editing each other; Scenario 04 uses the ArtexPot stack; Scenario 05 uses the NemesIIS emulation lab.
 
 ## Prerequisites
 
@@ -227,7 +227,8 @@ Host (Docker Desktop)
 ├── network lab-target (internal, 172.30.0.0/24, no internet)
 │   ├── artex (2nd interface)
 │   ├── artexpot-pickled-backups    172.30.0.11:18004
-│   ├── php2shell-apache            172.30.0.12:80
+│   ├── php2shell-apache            172.30.0.12:80   (lab1: Scenario 01/02)
+│   ├── php2shell-patched           172.30.0.15:80   (lab3: Scenario 03, host port 18082)
 │   ├── nemesiis-lab-target         172.30.0.13:8080  (emulation)
 │   └── nemesiis fixed              172.30.0.14:8080  (after remediation)
 └── network lab-c2 (internal, 172.30.1.0/24, separated from target)
@@ -240,7 +241,8 @@ Host (Docker Desktop)
 | ARTEX UI | `http://localhost:8787` (from the laptop) | 8787 |
 | ArtexPot C2 | `http://172.30.1.10:18080` | 18080 |
 | ArtexPot Pickled Backups | `http://172.30.0.11:18004/` | 18004 |
-| PHP2Shell Apache | `http://172.30.0.12/index.php` | 18081 |
+| PHP2Shell Apache (lab1) | `http://172.30.0.12/index.php` | 18081 |
+| PHP2Shell patched/hardened (lab3) | `http://172.30.0.15/index.php` | 18082 |
 | NemesIIS emulation | `http://172.30.0.13:8080/` | internal |
 | NemesIIS fixed (after remediation) | `http://172.30.0.14:8080/` | 8081 (local) |
 

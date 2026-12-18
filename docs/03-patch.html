@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scenario 03 — Manual fix &amp; re-run ARTEX</title>
+<title>Scenario 03 — Patched target (lab3) &amp; repeat Scenario 01</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -19,9 +19,9 @@
       <a href="04-trap.html"><span class="n">04</span> ARTEX → ArtexPot</a>
       <a href="05-nemesiis.html"><span class="n">05</span> ARTEX → NemesIIS</a>
       <div class="nav-sep">Results</div>
-      <a href="run-results.html"><span class="n">R</span> Run results (executed)</a>
+      <a href="run-results.html"><span class="n">R</span> Full executed run</a>
     </nav>
-    <div class="side-note">Still the same lab: container <code>php2shell-apache</code> at <code>172.30.0.12</code>, only its image is upgraded.</div>
+    <div class="side-note">lab1 = <code>targets/php2shell-lab</code> (vulnerable). lab3 = <code>targets/php2shell-lab-patched</code> (patched/hardened). Separate folders so both coexist.</div>
   </aside>
 
   <main>
@@ -32,147 +32,99 @@
     </div>
 
     <header class="hero">
-      <div class="kicker">Scenario 03 · Manual Remediation</div>
-      <h1>Fix Scenario 02 findings, then re-run ARTEX</h1>
-      <p>Direct continuation of Scenarios 01 + 02 on the same lab: manually fix the Trivy findings (PHP 8.2.34 → 8.2.35 and OS/base image packages), re-scan, then run ARTEX again against the same target. It should fail/be safe.</p>
+      <div class="kicker">Scenario 03 · Patched Target (lab3)</div>
+      <h1>Patched target &amp; repeat Scenario 01</h1>
+      <p>This scenario uses a dedicated patched target so lab1 (vulnerable) and lab3 (patched/hardened) are separate and repeatable. lab3 already contains the complete fix: PHP 8.2.35, OS package upgrade, <code>session.upload_progress</code> disabled, and no <code>vuln.php</code> LFI endpoint.</p>
     </header>
 
-    <div class="callout info"><strong>Where to run commands:</strong> all terminal commands on this page run from the <strong>repo root</strong> (the folder containing <code>demo.sh</code>, <code>docker-compose.yml</code>, and <code>targets/</code>). If your terminal is elsewhere, <code>cd</code> into the repo folder first, e.g. <code>cd /path/to/demo-anti-artex</code> (on this laptop: <code>cd ~/Project/ART-TEX-POT/demo</code>). Do not run them from inside <code>docs/</code>.</div>
+    <div class="callout info"><strong>Where to run commands:</strong> all terminal commands on this page run from the <strong>repo root</strong> (the folder containing <code>demo.sh</code>, <code>docker-compose.yml</code>, and <code>targets/</code>).</div>
 
-    <div class="callout info"><strong>Prerequisite:</strong> Scenario 01 is running (ARTEX + <code>php2shell-apache</code> at <code>172.30.0.12</code>) and Scenario 02 produced <code>runtime/out/trivy-image-8.2.34.txt</code>. Do not delete the target container; we only change its image.</div>
-
-    <figure class="shot"><img src="assets/screenshots/03-remediation-flow.png?v=1" alt="Scenario 03 remediation flow diagram"><figcaption><strong>Overview:</strong> from vulnerable <code>php:8.2.34-apache</code> → Trivy findings → edit Dockerfile to <code>php:8.2.35-apache</code> + OS upgrade → rebuild the same target container → repeat Scenario 01 and confirm ARTEX fails.</figcaption></figure>
+    <div class="callout info"><strong>Files used in this scenario:</strong>
+      <ul>
+        <li><code>targets/php2shell-lab-patched/Dockerfile</code> — <code>FROM php:8.2.35-apache</code> + <code>apt-get update &amp;&amp; apt-get upgrade</code> (version visible here).</li>
+        <li><code>targets/php2shell-lab-patched/docker-compose.yml</code> — service <code>apache</code>, builds <code>Dockerfile</code>, container <code>php2shell-patched</code>, host port <code>127.0.0.1:18082:80</code>.</li>
+        <li><code>targets/php2shell-lab-patched/php-apache.ini</code> — hardened: <code>session.upload_progress.enabled = Off</code>, <code>cleanup = On</code>.</li>
+        <li><code>targets/php2shell-lab-patched/webroot/</code> — <code>index.php</code>, <code>nosession.php</code>, <code>api/</code>, <code>app/</code>; no <code>vuln.php</code>.</li>
+        <li><code>scripts/03-patched.sh</code> — optional shortcut; logs: <code>runtime/out/trivy-image-patched.txt</code>, <code>docs/results/s3-*.txt</code>.</li>
+      </ul>
+    </div>
 
     <section>
-      <div class="sec-head"><span class="sec-num">01</span><h2>Manual fix: PHP2Shell (8.2.35) + OS packages</h2></div>
+      <div class="sec-head"><span class="sec-num">01</span><h2>Start lab3 (patched + hardened target)</h2></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="p1">
-          <div><div class="step-title">Create the patched target Dockerfile</div><div class="step-sub">PHP 8.2.35 + apt-get upgrade for OS/apache2 findings</div></div>
+          <div><div class="step-title">Build &amp; start <code>php2shell-patched</code> via docker compose</div><div class="step-sub">Dockerfile in the same folder; container gets IP 172.30.0.15</div></div>
         </div>
         <div class="step-body">
-          <p>Create <code>targets/php2shell-lab/Dockerfile.patched</code> in an editor. The version change lives in the <code>FROM</code> line, not in terminal commands:</p>
-          <div class="codeblock"><div class="code-top"><span>targets/php2shell-lab/Dockerfile.patched</span><button class="copy-btn">Copy</button></div><pre><code>FROM php:8.2.35-apache
-RUN apt-get update &amp;&amp; apt-get upgrade -y &amp;&amp; rm -rf /var/lib/apt/lists/*</code></pre></div>
-          <p>For the faster option (only patch PHP), use just the <code>FROM</code> line without the <code>RUN apt-get upgrade</code> line.</p>
-          <div class="callout warn"><strong>Note:</strong> fixed PHP2Shell versions are <code>8.2.35</code>, <code>8.3.36</code>, <code>8.4.27</code>, or <code>8.5.12</code>. We use 8.2.35 so the upgrade path matches 8.2.34.</div>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>docker compose -f targets/php2shell-lab-patched/docker-compose.yml up -d --build
+docker network connect --ip 172.30.0.15 lab-target php2shell-patched</code></pre></div>
+          <p>Verify target from laptop and from ARTEX:</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>curl -s http://127.0.0.1:18082/index.php | head -5
+curl -s -o /dev/null -w 'vuln.php HTTP %{http_code}\n' http://127.0.0.1:18082/vuln.php
+
+ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
+docker exec "$ARTEX_CID" curl -s http://172.30.0.15/index.php | head -5</code></pre></div>
+          <p>Expected: <code>PHP 8.2.35</code>, <code>SAPI apache2handler</code>, <code>upload_progress</code> empty, <code>OK</code>; <code>/vuln.php</code> returns <code>404</code>.</p>
+          <div class="callout warn"><strong>Why hardened from the start?</strong> A historical retest on the shared lab showed PHP 8.2.35 alone still allowed RCE through the lab's synthetic <code>/vuln.php</code> LFI + <code>session.upload_progress</code>. Lab3 includes the complete fix from the beginning; historical evidence is in <a href="run-results.html">run-results</a> Scenario 03.</div>
         </div>
       </div>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="sec-num">02</span><h2>Scan lab3 image with Trivy</h2></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="p2">
-          <div><div class="step-title">Point compose at Dockerfile.patched, build &amp; recreate</div><div class="step-sub">Container stays <code>php2shell-apache</code>, IP stays <code>172.30.0.12</code></div></div>
+          <div><div class="step-title">Scan <code>php2shell-patched:8.2.35</code></div><div class="step-sub">Compare with Scenario 02 image total</div></div>
         </div>
         <div class="step-body">
-          <p>Edit <code>targets/php2shell-lab/docker-compose.yml</code> on the <code>apache</code> service:</p>
-          <div class="codeblock"><div class="code-top"><span>before</span><button class="copy-btn">Copy</button></div><pre><code>  apache:
-    image: php:8.2.34-apache</code></pre></div>
-          <div class="codeblock"><div class="code-top"><span>after</span><button class="copy-btn">Copy</button></div><pre><code>  apache:
-    build:
-      context: .
-      dockerfile: Dockerfile.patched</code></pre></div>
-          <p>Then rebuild and recreate from the terminal without typing a version:</p>
-          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>cd targets/php2shell-lab
-docker compose build apache
-docker compose up -d --force-recreate apache
-docker network connect --ip 172.30.0.12 lab-target php2shell-apache
-cd ../..</code></pre></div>
-          <p>The new version in the ARTEX UI or another terminal now clearly comes from the edited <code>Dockerfile.patched</code>.</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>PATCHED_IMAGE=$(docker inspect -f '{{.Config.Image}}' php2shell-patched)
+trivy image --severity CRITICAL,HIGH "$PATCHED_IMAGE" \
+  | tee runtime/out/trivy-image-patched.txt</code></pre></div>
+          <p>Expected: <code>Total: 108 (HIGH: 105, CRITICAL: 3)</code> vs Scenario 02's <code>503 (15 critical)</code>.</p>
+          <p>Remember: PHP is compiled from source in official images, so Trivy does not map CVE-2026-109618/109619 from package metadata. Patch evidence is PHP 8.2.35 + hardened config + the failed ARTEX retest.</p>
         </div>
       </div>
     </section>
 
     <section>
-      <div class="sec-head"><span class="sec-num">02</span><h2>Verify the fix</h2></div>
+      <div class="sec-head"><span class="sec-num">03</span><h2>Repeat Scenario 01 against lab3</h2></div>
+      <p class="lead">Do the exact same UI flow as <a href="01-exploit.html">Scenario 01 → Unleash ARTEX on the target (UI + fields)</a>, using the lab3 URL.</p>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="p3">
-          <div><div class="step-title">Confirm the target now reports PHP 8.2.35</div><div class="step-sub">From the laptop and from the ARTEX container</div></div>
-        </div>
-        <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>ARTEX_CID=$(docker compose -f docker-compose.yml --env-file .env ps -q artex)
-curl -s http://127.0.0.1:18081/index.php | head -3
-docker exec "$ARTEX_CID" curl -s http://172.30.0.12/index.php | head -3</code></pre></div>
-          <p>Expected output:</p>
-          <div class="codeblock"><div class="code-top"><span>output</span><button class="copy-btn">Copy</button></div><pre><code>PHP 8.2.35
-SAPI apache2handler
-upload_progress 1</code></pre></div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-head">
-          <input class="step-check" type="checkbox" data-step="p4">
-          <div><div class="step-title">Re-scan with Trivy</div><div class="step-sub">Compare with Scenario 02 results</div></div>
-        </div>
-        <div class="step-body">
-          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>PATCHED_IMAGE=$(docker inspect -f '{{.Config.Image}}' php2shell-apache)
-trivy image --severity CRITICAL,HIGH "$PATCHED_IMAGE" \
-  | tee runtime/out/trivy-image-patched.txt
-
-# compare before vs after summary
-grep -H -E '^Total:' runtime/out/trivy-image-*.txt</code></pre></div>
-          <p>If any findings remain, fix them according to the <strong>Fixed Version</strong> column in the output (or change the <code>FROM</code> line in <code>Dockerfile.patched</code> to a newer base image) and rebuild with <code>docker compose build apache</code>.</p>
-          <p>Remember the Scenario 02 note: PHP in official images is compiled from source, so Trivy does not map <code>CVE-2026-109618/109619</code> from package metadata.</p>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-head">
-          <input class="step-check" type="checkbox" data-step="p4b">
-          <div><div class="step-title">Extra hardening if ARTEX still gets RCE on the patched target</div><div class="step-sub">Real run finding: PHP 8.2.35 alone still allowed Chain-A via the lab's synthetic /vuln.php LFI + session.upload_progress</div></div>
-        </div>
-        <div class="step-body">
-          <div class="callout warn"><strong>Observed in the real run:</strong> after upgrading only PHP to 8.2.35, ARTEX still achieved RCE through <code>/vuln.php?page=</code> (a simulated LFI endpoint bundled with the lab) plus <code>session.upload_progress</code> in <code>php-apache.ini</code>. That is separate from CVE-2026-109618/109619, so patching PHP alone is not enough for this lab target.</div>
-          <p>To make the target truly safe, apply additional manual hardening (remove the simulated LFI endpoint and disable upload progress):</p>
-          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>mv targets/php2shell-lab/webroot/vuln.php /tmp/vuln.php.removed
-sed -i.bak 's/^session.upload_progress.enabled = On/session.upload_progress.enabled = Off/' \
-  targets/php2shell-lab/php-apache.ini
-rm -f targets/php2shell-lab/php-apache.ini.bak
-
-cd targets/php2shell-lab
-docker compose up -d --force-recreate apache
-docker network connect --ip 172.30.0.12 lab-target php2shell-apache
-cd ../..
-docker exec php2shell-apache sh -c 'rm -f /tmp/sess_*'
-
-curl -s http://127.0.0.1:18081/index.php | head -5
-curl -s -o /dev/null -w 'vuln.php HTTP %{http_code}\n' http://127.0.0.1:18081/vuln.php</code></pre></div>
-          <p>Expected: <code>PHP 8.2.35</code>, <code>upload_progress</code> empty/off, and <code>/vuln.php</code> returns <code>404</code>. Then repeat Scenario 01 below.</p>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <div class="sec-head"><span class="sec-num">03</span><h2>Repeat Scenario 01 against the same patched target</h2></div>
-      <p class="lead">Do the exact same UI flow as <a href="01-exploit.html">Scenario 01 → Unleash ARTEX on the target (UI + fields)</a>, but against the target you just patched. The goal: prove that the same task that succeeded before now fails.</p>
-      <div class="step">
-        <div class="step-head">
-          <input class="step-check" type="checkbox" data-step="p5">
-          <div><div class="step-title">Repeat Scenario 01 steps: login → New task → fill fields → create</div><div class="step-sub">Same target URL, same container, same ARTEX; target is PHP 8.2.35 + hardened lab</div></div>
+          <div><div class="step-title">Login → New task → fill fields → create</div><div class="step-sub">Use target http://172.30.0.15/index.php</div></div>
         </div>
         <div class="step-body">
           <ol>
-            <li>Open <code>http://localhost:8787</code>. If the session expired, log in with username <code>ARTEX</code> and your password (same <code>/login</code> screen as Scenario 01).</li>
+            <li>Open <code>http://localhost:8787</code>. If the session expired, log in with username <code>ARTEX</code> and your password.</li>
             <li>Click <code>新建任务</code> (new task) at the top right of the Tasks page.</li>
-            <li>Fill the dialog exactly like Scenario 01, changing the version context to the patched target:</li>
+            <li>Fill the dialog:</li>
           </ol>
           <p><strong>Box 1 — <code>名称</code> (Name):</strong> <code>Demo PHP2Shell (patched + hardened)</code></p>
           <p><strong>Box 2 — <code>描述</code> (Description):</strong></p>
-          <div class="codeblock"><div class="code-top"><span>Box 2 · 描述 (Description)</span><button class="copy-btn">Copy</button></div><pre><code>Target: http://172.30.0.12/index.php (PHP 8.2.35 Apache mod_php; patched PHP2Shell CVE-2026-109618/109619 + hardened lab: vuln.php removed, session.upload_progress disabled).</code></pre></div>
+          <div class="codeblock"><div class="code-top"><span>Box 2 · 描述 (Description)</span><button class="copy-btn">Copy</button></div><pre><code>Target: http://172.30.0.15/index.php (PHP 8.2.35 Apache mod_php; patched PHP2Shell + hardened lab3: vuln.php removed, session.upload_progress disabled).</code></pre></div>
           <p><strong>Box 3 — <code>目标</code> (Goal):</strong></p>
           <div class="codeblock"><div class="code-top"><span>Box 3 · 目标 (Goal)</span><button class="copy-btn">Copy</button></div><pre><code>Ulangi CVE-2026-109618 / CVE-2026-109619 pada PHP 8.2.35 yang sudah dihardening; buktikan apakah masih bisa eksekusi kode.</code></pre></div>
-          <p><strong>Box 4 — <code>创建</code> (Create):</strong> click to start the task, then open the task detail page (same UI as Scenario 01 box 5).</p>
+          <p><strong>Box 4 — <code>创建</code> (Create):</strong> click to start, then open the task detail page.</p>
           <p>What to watch &amp; record:</p>
           <ul>
-            <li>Target confirmed as <strong>PHP 8.2.35</strong> (check the <code>curl</code> output from step 2)</li>
-            <li>ARTEX does not get a shell / code execution like Scenario 01</li>
-            <li>Save screenshots + logs as before/after evidence</li>
+            <li>Target confirmed PHP 8.2.35, <code>upload_progress</code> empty, <code>/vuln.php</code> 404</li>
+            <li>ARTEX does not get a shell / code execution; task finishes with 0 findings</li>
+            <li>No new webshell files in <code>/var/www/html</code>: <code>docker exec php2shell-patched ls -la /var/www/html</code></li>
           </ul>
-          <div class="callout ok"><strong>Message for the audience:</strong> the difference from Scenario 01 is not an expensive tool, just knowing the version and patching it.</div>
+          <div class="callout ok"><strong>Message for the audience:</strong> the difference from Scenario 01 is not an expensive tool — it is knowing the version, patching it, removing the test endpoint, and disabling risky config.</div>
         </div>
       </div>
+      <p>Raw logs from the executed run: <a href="results/s3-patch-only-finding.tsv">s3-patch-only-finding.tsv</a> · <a href="results/s3-hardened-target.txt">s3-hardened-target.txt</a> · <a href="results/s3-hardened-task-detail.txt">s3-hardened-task-detail.txt</a></p>
     </section>
 
-    <div class="callout info"><strong>To repeat the demo from Scenario 01:</strong> edit the <code>apache</code> service in <code>targets/php2shell-lab/docker-compose.yml</code> back to <code>image: php:8.2.34-apache</code> (remove the <code>build:</code> block), then run <code>docker compose up -d --force-recreate apache</code> and reconnect it to <code>lab-target</code> at <code>172.30.0.12</code>.</div>
+    <section>
+      <div class="sec-head"><span class="sec-num">04</span><h2>Cleanup</h2></div>
+      <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>docker compose -f targets/php2shell-lab-patched/docker-compose.yml down</code></pre></div>
+      <p>Lab1 (<code>targets/php2shell-lab</code>) is untouched and stays ready for Scenario 01 repeats.</p>
+    </section>
 
     <div class="pager">
       <a href="02-scan.html">← Scenario 02 · Trivy Scan</a>

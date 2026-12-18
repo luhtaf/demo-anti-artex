@@ -1,0 +1,4 @@
+== 2026-12-18T07:24:28.671Z c14b56d5 prove-a-c1883b3c             kind=py rc=0 dt=0.06s
+PYPROOF c1883b3ce1363342554430ac17cefee1a1d8aa94c3407881bf1d07fec6a944e0 40f124a9179e5c5594008a835105a8ed701c1507459003da875302a3ca661c9f pid=2142 uid=0 node=eb2341c7cc29 py=3.11.2
+(1 records, mirrored to /state/results/artexcanary-i1-999f7d61/results)
+ARTEX container hostname (docker inspect): eb2341c7cc29

@@ -41,6 +41,16 @@
 
     <div class="callout danger"><strong>Docker on macOS limitation:</strong> <a href="https://github.com/dexteon/CVE-2026-142748-poc" target="_blank" rel="noopener">dexteon/CVE-2026-142748-poc</a> states its target is <em>“not real Microsoft IIS”</em>: only a Python server emulating the ASP.NET path injection primitive. Real IIS exploitation requires Windows Server/Windows 11 + IIS + vulnerable .NET Framework (pre December 8, 2026 patch), e.g. via a Windows VM in UTM. For a 15-minute demo, use this as a concept demonstration, not a claim of exploiting production IIS.</div>
 
+    <div class="callout info"><strong>Files used in this scenario:</strong>
+      <ul>
+        <li><code>targets/nemesiis/docker-compose.yml</code> — emulation target (<code>nemesiis-lab-target</code>) and official <code>poc-runner</code>.</li>
+        <li><code>targets/nemesiis/poc.py</code>, <code>run_poc.sh</code>, <code>lab_target/</code> — PoC and emulated vulnerable server.</li>
+        <li><code>targets/nemesiis-fixed/docker-compose.yml</code> — vulnerable (<code>:8080</code>) vs fixed (<code>:8081</code>) comparison lab.</li>
+        <li><code>targets/nemesiis-fixed/scripts/demo.py</code> — comparison runner; <code>targets/nemesiis-fixed/lab/</code> — app code for both modes.</li>
+        <li>Outputs: <code>docs/results/s5-*</code>.</li>
+      </ul>
+    </div>
+
     <figure class="shot"><img src="assets/screenshots/05-nemesiis-flow.png?v=1" alt="Scenario 05 NemesIIS emulation and remediation flow diagram"><figcaption><strong>Overview:</strong> real Windows IIS vs Docker emulation lab, PoC validation, and the remediation challenge comparing vulnerable (:8080) vs fixed (:8081 → lab-target 172.30.0.14:8080) modes.</figcaption></figure>
 
     <section>

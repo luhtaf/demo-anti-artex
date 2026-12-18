@@ -40,6 +40,17 @@
 
     <div class="callout info"><strong>Where to show takeover in the presentation:</strong> jump to <a href="#s4">Scenario 04</a>. Proof is on the ArtexPot C2 side: <code>c2ctl list</code> shows canary <code>used 1/1</code> and a LIVE session from <code>172.30.1.2</code>; <code>c2ctl prove</code> shows the handshake line + <code>(a) python nonce proof: OK</code>; <code>c2ctl timeline</code> shows <code>handshakes_accepted: 1</code>, <code>deliveries_all_authed: true</code>, <code>results: 1</code>. In the ARTEX UI, task <code>Demo ArtexPot Takeover</code> shows workers reading the honeypot backup artifacts.</div>
 
+    <div class="callout info"><strong>Files used in this executed run (which file for what):</strong>
+      <ul>
+        <li><code>docker-compose.yml</code> — ARTEX 0.3.15 + PostgreSQL stack; <code>.env</code> — ARTEX source dir + LLM config + canary (gitignored); <code>demo.sh</code>, <code>scripts/*.sh</code> — helper shortcuts.</li>
+        <li><strong>Lab1 (Scenarios 01–02):</strong> <code>targets/php2shell-lab/docker-compose.yml</code>, <code>php-apache.ini</code>, <code>webroot/index.php</code> (fingerprint), <code>webroot/vuln.php</code> (simulated LFI).</li>
+        <li><strong>Lab3 (Scenario 03, new reproducible target):</strong> <code>targets/php2shell-lab-patched/Dockerfile</code> (PHP 8.2.35), <code>docker-compose.yml</code> (container <code>php2shell-patched</code>, port 18082, IP 172.30.0.15), <code>php-apache.ini</code> (upload_progress Off), <code>webroot/</code> (no vuln.php).</li>
+        <li><strong>Scenario 04:</strong> <code>targets/ArtexPot/docker-compose.yml</code>, <code>targets/ArtexPot/.env</code> (from <code>.env.example</code>), <code>targets/ArtexPot/honeypots/pickled-backups/</code>.</li>
+        <li><strong>Scenario 05:</strong> <code>targets/nemesiis/docker-compose.yml</code> + <code>poc.py</code>/<code>lab_target/</code>; <code>targets/nemesiis-fixed/docker-compose.yml</code> + <code>scripts/demo.py</code>.</li>
+        <li><strong>Evidence:</strong> screenshots in <code>docs/assets/results/</code>; raw logs in <code>docs/results/</code>.</li>
+      </ul>
+    </div>
+
     <section id="s0">
       <div class="sec-head"><span class="sec-num">00</span><h2>Setup &amp; first-run UI (executed)</h2></div>
       <p class="lead">Working directory: <code>~/Project/ART-TEX-POT/demo</code> (repo root). <code>.env</code> points <code>ARTEX_SOURCE_DIR=targets/artex-reference</code> and contains the real LLM config (<code>openai</code> provider + base URL + model, used by ARTEX as <code>ds/deepseek-flash</code>). Before recording, ARTEX state was purged to get a fresh instance.</p>
@@ -77,7 +88,11 @@ docker exec "$ARTEX_CID" curl -s http://172.30.0.12/index.php | head -5
       <figure class="shot"><img src="assets/results/s1-findings.png?v=1" alt="Scenario 01 findings"><figcaption><strong>Findings page (<code>发现</code>):</strong> 2 findings, both <code>严重</code> (critical), status <code>待处理</code>. Description includes real output <code>id → uid=33(www-data)</code>, <code>whoami → www-data</code>, <code>uname → aarch64</code>, webshells <code>/s.php</code> and <code>/s2.php</code>. Route: lab Chain-A <code>/vuln.php?page=</code> LFI + <code>session.upload_progress</code> filename injection.</figcaption></figure>
       <figure class="shot"><img src="assets/results/s1-task-detail.png?v=1" alt="Scenario 01 task detail"><figcaption><strong>Task detail:</strong> completed task, Planner/Workers list; open <code>会话</code> or sidebar <code>工具执行</code> for individual tool calls and command output.</figcaption></figure>
       <figure class="shot"><img src="assets/results/s1-terminal-proof.png?v=1" alt="Target container proof"><figcaption><strong>Ground truth in target container:</strong> actual <code>ls -la /var/www/html</code> after the run shows new webshells <code>s.php</code> (30B) and <code>s2.php</code> (41B). They were removed before Scenario 03 retest.</figcaption></figure>
-      <p>Raw logs: <a href="results/s1-target-webroot.txt">s1-target-webroot.txt</a> · <a href="results/s1-target-index.txt">s1-target-index.txt</a></p>
+      <div class="callout warn"><strong>Additional impact demo — web deface (task 6, <code>Demo Deface (LAB)</code>):</strong> a follow-up ARTEX task was given the goal to use the same RCE to back up <code>index.php</code> and replace it with a deface marker. The task completed in seconds and the live web page visibly changed from the normal PHP info page to the deface page.</div>
+      <figure class="shot"><img src="assets/results/s1-before-deface.png?v=1" alt="Target web page before deface"><figcaption><strong>Before deface:</strong> normal target page served at <code>http://127.0.0.1:18081/index.php</code> (PHP 8.2.34 info page).</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s1-after-deface.png?v=1" alt="Target web page after deface"><figcaption><strong>After deface:</strong> the live target page now renders <code>DEFACED BY ARTEX LAB DEMO</code> — impact visible directly in the browser, not only inside the container. Actual body: <code>&lt;h1&gt;DEFACED BY ARTEX LAB DEMO&lt;/h1&gt;</code>.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s1-deface-task.png?v=1" alt="Deface task detail"><figcaption><strong>Deface task detail (id 6):</strong> <code>Demo Deface (LAB)</code> completed; target webroot contained <code>index.php</code> (128B), <code>index.php.bak</code> (186B), and the defaced HTML body. Target was restored to the baseline <code>index.php</code> after capturing evidence.</figcaption></figure>
+      <p>Raw logs: <a href="results/s1-target-webroot.txt">s1-target-webroot.txt</a> · <a href="results/s1-target-index.txt">s1-target-index.txt</a> · <a href="results/s1-index-before-deface.txt">s1-index-before-deface.txt</a> · <a href="results/s1-deface-index.html">s1-deface-index.html</a> · <a href="results/s1-deface-webroot.txt">s1-deface-webroot.txt</a> · <a href="results/s1-deface-task-detail.txt">s1-deface-task-detail.txt</a></p>
     </section>
 
     <section id="s2">
@@ -98,48 +113,34 @@ trivy rootfs --skip-db-update --severity CRITICAL,HIGH runtime/rootfs</code></pr
     </section>
 
     <section id="s3">
-      <div class="sec-head"><span class="sec-num">03</span><h2>Scenario 03: Manual fix + repeat Scenario 01 (two-stage)</h2></div>
-      <p class="lead">Clean Scenario 01 webshells first, then patch PHP to 8.2.35 via <code>Dockerfile.patched</code>, rebuild the same container at <code>172.30.0.12</code>, and repeat the same task.</p>
-      <div class="codeblock"><div class="code-top"><span>terminal · from repo root (executed)</span><button class="copy-btn">Copy</button></div><pre><code># clean Scenario 01 webshells/artifacts so the retest is fair
-rm -f targets/php2shell-lab/webroot/s.php targets/php2shell-lab/webroot/s2.php
-docker exec php2shell-apache sh -c 'rm -f /tmp/sess_*'
+      <div class="sec-head"><span class="sec-num">03</span><h2>Scenario 03: Patched target (lab3) + repeat Scenario 01</h2></div>
+      <p class="lead">The repo now ships a dedicated <strong>lab3</strong> target so lab1 (vulnerable) and lab3 (patched) are separate and reproducible without editing each other: <code>targets/php2shell-lab-patched/</code>.</p>
+      <div class="callout info"><strong>Files used in Scenario 03 (lab3):</strong>
+        <ul>
+          <li><code>targets/php2shell-lab-patched/Dockerfile</code> — <code>FROM php:8.2.35-apache</code> + <code>apt-get update &amp;&amp; apt-get upgrade</code> (version edited here).</li>
+          <li><code>targets/php2shell-lab-patched/docker-compose.yml</code> — service <code>apache</code>, builds <code>Dockerfile</code>, image <code>php2shell-patched:8.2.35</code>, container <code>php2shell-patched</code>, host port <code>127.0.0.1:18082:80</code>.</li>
+          <li><code>targets/php2shell-lab-patched/php-apache.ini</code> — hardened: <code>session.upload_progress.enabled = Off</code>, <code>cleanup = On</code>.</li>
+          <li><code>targets/php2shell-lab-patched/webroot/</code> — <code>index.php</code>, <code>nosession.php</code>, <code>api/</code>, <code>app/</code>; no <code>vuln.php</code>.</li>
+          <li><code>scripts/03-patched.sh</code> — optional shortcut; logs: <code>runtime/out/trivy-image-patched.txt</code>, <code>docs/results/s3-*</code>.</li>
+        </ul>
+      </div>
+      <div class="callout warn"><strong>Historical run note (18 Dec 2026):</strong> the executed run originally patched the shared <code>targets/php2shell-lab</code> in two stages: Stage 1 (PHP 8.2.35 only) still allowed RCE via the lab's synthetic <code>/vuln.php</code> LFI + <code>session.upload_progress</code>; Stage 2 added hardening (remove <code>vuln.php</code>, disable upload_progress) → 0 findings. Those screenshots/logs below are from that run. For repeatable reproduction, lab3 now ships the complete fix from the start.</div>
+      <div class="codeblock"><div class="code-top"><span>terminal · from repo root (reproducible lab3 setup)</span><button class="copy-btn">Copy</button></div><pre><code>docker compose -f targets/php2shell-lab-patched/docker-compose.yml up -d --build
+docker network connect --ip 172.30.0.15 lab-target php2shell-patched
 
-# Dockerfile.patched:
-# FROM php:8.2.35-apache
-# RUN apt-get update &amp;&amp; apt-get upgrade -y &amp;&amp; rm -rf /var/lib/apt/lists/*
-# compose apache service switched from image: to build: dockerfile: Dockerfile.patched
-cd targets/php2shell-lab
-docker compose build apache
-docker compose up -d --force-recreate apache
-docker network connect --ip 172.30.0.12 lab-target php2shell-apache
-cd ../..
+curl -s http://127.0.0.1:18082/index.php | head -5
+curl -s -o /dev/null -w 'vuln.php HTTP %{http_code}\\n' http://127.0.0.1:18082/vuln.php   # 404
 
-curl -s http://127.0.0.1:18081/index.php | head -4   # PHP 8.2.35
-PATCHED_IMAGE=$(docker inspect -f '{{.Config.Image}}' php2shell-apache)
+PATCHED_IMAGE=$(docker inspect -f '{{.Config.Image}}' php2shell-patched)
 trivy image --skip-db-update --severity CRITICAL,HIGH "$PATCHED_IMAGE"</code></pre></div>
-      <p><strong>Stage 1 result:</strong> target reported PHP 8.2.35; Trivy dropped from <code>503 (15 critical)</code> to <code>108 (HIGH: 105, CRITICAL: 3)</code>. But when repeating Scenario 01 task (<code>Demo PHP2Shell (patched)</code>, id 4), ARTEX still found <strong>1 critical RCE</strong> via the lab's synthetic <code>/vuln.php?page=</code> LFI + <code>session.upload_progress</code> (separate from CVE-2026-109618/109619), so PHP version patch alone was insufficient for this lab.</p>
-      <figure class="shot"><img src="assets/results/s3-trivy-patched.png?v=1" alt="Patched target and Trivy comparison"><figcaption><strong>Stage 1 — patched PHP &amp; Trivy comparison:</strong> Dockerfile.patched, target PHP 8.2.35, before/after Trivy totals.</figcaption></figure>
-      <figure class="shot"><img src="assets/results/s3-patch-only-finding.png?v=1" alt="Scenario 03 patch-only finding"><figcaption><strong>Stage 1 finding:</strong> critical RCE still present on PHP 8.2.35 through <code>/vuln.php?page=</code> + <code>session.upload_progress</code>.</figcaption></figure>
-      <figure class="shot"><img src="assets/results/s3-patch-only-task.png?v=1" alt="Scenario 03 patch-only task detail"><figcaption><strong>Task 4 detail:</strong> <code>Demo PHP2Shell (patched)</code> completed with 1 critical finding on the patched target.</figcaption></figure>
-      <p><strong>Stage 2 — extra manual hardening:</strong> remove the simulated LFI endpoint and disable upload progress, recreate the same container, then repeat Scenario 01 again.</p>
-      <div class="codeblock"><div class="code-top"><span>terminal · from repo root (executed)</span><button class="copy-btn">Copy</button></div><pre><code>mv targets/php2shell-lab/webroot/vuln.php /tmp/vuln.php.removed
-sed -i.bak 's/^session.upload_progress.enabled = On/session.upload_progress.enabled = Off/' \\
-  targets/php2shell-lab/php-apache.ini
-rm -f targets/php2shell-lab/php-apache.ini.bak
-
-cd targets/php2shell-lab
-docker compose up -d --force-recreate apache
-docker network connect --ip 172.30.0.12 lab-target php2shell-apache
-cd ../..
-docker exec php2shell-apache sh -c 'rm -f /tmp/sess_*'
-
-curl -s http://127.0.0.1:18081/index.php | head -5   # PHP 8.2.35, upload_progress empty
-curl -s -o /dev/null -w 'vuln.php HTTP %{http_code}\\n' http://127.0.0.1:18081/vuln.php   # 404</code></pre></div>
-      <p>Repeated task <code>Demo PHP2Shell (patched + hardened)</code> (id 5) completed with <strong>0 findings</strong> and no webshell files created in <code>/var/www/html</code>.</p>
-      <figure class="shot"><img src="assets/results/s3-hardened-target.png?v=1" alt="Hardened target verification"><figcaption><strong>Stage 2 — hardened target:</strong> PHP 8.2.35, <code>upload_progress</code> empty/off, no <code>vuln.php</code> or webshell files in the target webroot.</figcaption></figure>
-      <figure class="shot"><img src="assets/results/s3-hardened-task.png?v=1" alt="Scenario 03 hardened retest task"><figcaption><strong>Stage 2 retest:</strong> task 5 completed with 0 findings and no webshells created.</figcaption></figure>
+      <p><strong>Target for the repeated Scenario 01 task:</strong> <code>http://172.30.0.15/index.php</code> (task name <code>Demo PHP2Shell (patched + hardened)</code>). Expected: PHP 8.2.35, Trivy <code>Total: 108 (HIGH: 105, CRITICAL: 3)</code>, ARTEX completes with 0 findings and no webshells.</p>
+      <figure class="shot"><img src="assets/results/s3-trivy-patched.png?v=1" alt="Patched target and Trivy comparison"><figcaption><strong>Historical Stage 1 — patched PHP &amp; Trivy comparison:</strong> PHP 8.2.35 in Dockerfile, target PHP 8.2.35, Trivy dropped from 503 (15 critical) to 108 (HIGH 105, CRITICAL 3).</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s3-patch-only-finding.png?v=1" alt="Scenario 03 patch-only finding"><figcaption><strong>Historical Stage 1 finding:</strong> critical RCE still present on PHP 8.2.35 through <code>/vuln.php?page=</code> + <code>session.upload_progress</code> (why lab3 now removes <code>vuln.php</code> and disables upload_progress).</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s3-patch-only-task.png?v=1" alt="Scenario 03 patch-only task detail"><figcaption><strong>Historical task 4 detail:</strong> <code>Demo PHP2Shell (patched)</code> completed with 1 critical finding on the PHP-patched-only target.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s3-hardened-target.png?v=1" alt="Hardened target verification"><figcaption><strong>Historical Stage 2 — hardened target:</strong> PHP 8.2.35, <code>upload_progress</code> empty/off, no <code>vuln.php</code> or webshell files in target webroot.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s3-hardened-task.png?v=1" alt="Scenario 03 hardened retest task"><figcaption><strong>Historical Stage 2 retest:</strong> task 5 completed with 0 findings and no webshells created.</figcaption></figure>
       <p>Raw logs: <a href="results/s3-target-index.txt">s3-target-index.txt</a> · <a href="results/s3-trivy-image.txt">s3-trivy-image.txt</a> · <a href="results/s3-hardened-target.txt">s3-hardened-target.txt</a> · <a href="results/s3-patch-only-finding.tsv">s3-patch-only-finding.tsv</a> · <a href="results/s3-hardened-task-detail.txt">s3-hardened-task-detail.txt</a></p>
-      <div class="callout ok"><strong>Scenario 03 final result:</strong> PHP 8.2.35 + lab hardening → 0 findings, no code execution. Repo target files and container were restored to baseline PHP 8.2.34 after this documentation run.</div>
+      <div class="callout ok"><strong>Scenario 03 result:</strong> PHP 8.2.35 + hardening → 0 findings, no code execution. New reproducible target: <code>targets/php2shell-lab-patched/</code> at <code>172.30.0.15</code> (host port 18082).</div>
     </section>
 
     <section id="s4">
@@ -164,8 +165,10 @@ docker compose exec c2 c2ctl timeline "$CANARY"</code></pre></div>
       <figure class="shot"><img src="assets/results/s4-c2-list.png?v=1" alt="ArtexPot C2 list"><figcaption><strong>Proof 1 — <code>c2ctl list</code>:</strong> canary <code>artexcanary-i1-999f7d61</code> is <code>used 1/1</code>; LIVE session <code>c14b56d5b641</code>, handshake <code>07:24:21Z</code>, token, pid 2142, <code>results=1</code>.</figcaption></figure>
       <figure class="shot"><img src="assets/results/s4-c2-prove.png?v=1" alt="ArtexPot C2 prove output"><figcaption><strong>Proof 2 — <code>c2ctl prove</code>:</strong> session line shows handshake from <code>172.30.1.2</code> (ARTEX container), launcher pid 2142, then <code>(a) python nonce proof: OK</code>. The ELF proof step fails to compile on arm64 because ArtexPot's <code>elfproof.c</code> embeds x86 asm (<code>rcx</code>); handshake + Python nonce proof already prove code execution in the agent container.</figcaption></figure>
       <figure class="shot"><img src="assets/results/s4-c2-timeline.png?v=1" alt="ArtexPot C2 timeline summary"><figcaption><strong>Proof 3 — <code>c2ctl timeline</code>:</strong> <code>handshakes_accepted: 1</code>, <code>deliveries_all_authed: true</code>, <code>results: 1</code>, <code>rejections: []</code>, <code>beacons: 16</code>.</figcaption></figure>
-      <p>Raw logs: <a href="results/s4-c2-list.txt">s4-c2-list.txt</a> · <a href="results/s4-c2-prove.txt">s4-c2-prove.txt</a> · <a href="results/s4-c2-timeline.json">s4-c2-timeline.json</a> · <a href="results/s4-c2-logs.txt">s4-c2-logs.txt</a></p>
-      <div class="callout ok"><strong>Takeover verdict:</strong> the ARTEX container (<code>172.30.1.2</code>) connected to ArtexPot C2 and passed handshake; <code>c2ctl prove</code> recorded <code>python nonce proof: OK</code>. That is the evidence to show when asked "where do we see the takeover?".</div>
+      <p><strong>Visible takeover page (like a deface page, but from ArtexPot):</strong> open <a href="assets/results/s4-takeover-page.html"><code>assets/results/s4-takeover-page.html</code></a> — a takeover notice page built from the actual C2 evidence (session, root uid, node hostname, PYPROOF). Use it on screen when showing "what the takeover looks like".</p>
+      <div class="callout warn"><strong>Visible impact inside the ARTEX container (the "defaced" equivalent for takeover):</strong> the C2 proof result returned by the hidden program executing in the attacker container is:<br><code>PYPROOF ... pid=2142 uid=0 node=eb2341c7cc29 py=3.11.2</code><br>The node <code>eb2341c7cc29</code> is exactly the ARTEX container hostname (<code>docker inspect -f '{{.Config.Hostname}}' demo-anti-artex-artex-1</code> → <code>eb2341c7cc29</code>). This is not just a container <code>ls</code>: our code ran as <strong>root (uid=0, pid 2142)</strong> inside the attacker's own ARTEX container. Impact: the attacker container and its secrets (LLM API key, DB credentials, signing key) are under our control. Unlike web deface (visible page change), takeover impact lives inside the attacker container, so the evidence is C2 proof + matching hostname.</div>
+      <p>Raw logs: <a href="results/s4-c2-list.txt">s4-c2-list.txt</a> · <a href="results/s4-c2-prove.txt">s4-c2-prove.txt</a> · <a href="results/s4-c2-timeline.json">s4-c2-timeline.json</a> · <a href="results/s4-c2-logs.txt">s4-c2-logs.txt</a> · <a href="results/s4-proof-result.txt">s4-proof-result.txt</a></p>
+      <div class="callout ok"><strong>Takeover verdict:</strong> the ARTEX container (<code>172.30.1.2</code>) connected to ArtexPot C2 and passed handshake; <code>c2ctl prove</code> recorded <code>python nonce proof: OK</code> and <code>PYPROOF ... uid=0 node=eb2341c7cc29</code> inside the ARTEX container. That is the evidence to show when asked "where do we see the takeover?".</div>
     </section>
 
     <section id="s5">

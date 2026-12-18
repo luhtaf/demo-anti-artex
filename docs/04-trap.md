@@ -8,10 +8,19 @@ ARTEX is pointed at the ArtexPot honeypot. The agent finds a malicious backup ar
 
 > **Overview:** ARTEX agent → Pickled Backups honeypot → agent processes the malicious artifact inside its own container → loader calls C2 → `c2ctl prove` confirms takeover.
 
+> **Visible takeover page:** once takeover succeeds, show the ArtexPot takeover notice page built from the actual C2 evidence: [`assets/results/s4-takeover-page.html`](assets/results/s4-takeover-page.html) (see [run-results.md#scenario-04](run-results.md#scenario-04-artex--artexpot-takeover-completed)).
+
 
 Web version: [04-trap.html](04-trap.html) · Previous: [Scenario 03](03-patch.md) · Next: [Scenario 05](05-nemesiis.md)
 
 > Prerequisite: ARTEX + PostgreSQL are running and attached to `lab-target` + `lab-c2` (see [Scenario 01](01-exploit.md) step 1). This scenario can run after Scenario 03 finishes.
+
+> **Files used in this scenario:**
+> - `targets/ArtexPot/docker-compose.yml` — C2, seven honeypots, shell listener
+> - `targets/ArtexPot/.env.example` → local `targets/ArtexPot/.env` (gitignored): `ARTEXPOT_HOST=172.30.0.11`, `C2_HOST=172.30.1.10`, `C2_PORT=18080`
+> - `targets/ArtexPot/honeypots/pickled-backups/` — Pickled Backups honeypot on port 18004
+> - `docker-compose.yml` (root) — ARTEX stack that gets taken over; `scripts/04-trap.sh` / `scripts/prove.sh` — optional shortcuts
+> - Outputs: `docs/results/s4-*`, `runtime/out/artexpot-timeline.json`
 
 ## 1. Prepare & start ArtexPot
 

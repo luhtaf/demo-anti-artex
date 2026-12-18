@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArtexPot — Takeover Confirmed</title>
+<style>
+  :root{--bg:#0b1220;--panel:#111c2f;--line:#263750;--text:#e8eef7;--muted:#8fa3bf;--red:#ff5c5c;--green:#3dd68c;--amber:#ffb020;--mono:"Consolas","SFMono-Regular",Menlo,monospace;--sans:"Calibri","Segoe UI",system-ui,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 var(--sans);min-height:100vh}
+  .wrap{max-width:980px;margin:0 auto;padding:40px 24px 60px}
+  .top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:28px}
+  .brand{font:700 15px var(--mono);letter-spacing:1px;color:var(--green)}
+  .tag{font:700 11px var(--mono);letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .alert{border:2px solid var(--red);background:#2a1515;border-radius:8px;padding:26px 28px;margin-bottom:24px}
+  .alert h1{margin:0 0 8px;font-size:34px;color:#ffd4d4;letter-spacing:-.3px}
+  .alert p{margin:0;color:#ffb3b3;font-size:16px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .card .k{font:700 10.5px var(--mono);letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+  .card .v{font:700 18px var(--mono);color:var(--text);word-break:break-word}
+  .card .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .proof{background:#0a1322;border:1px solid #1f2a3d;border-radius:8px;padding:16px 18px;font:13.5px/1.6 var(--mono);color:#d6deeb;overflow-x:auto;margin-bottom:20px}
+  .proof .g{color:var(--green)}.proof .r{color:var(--red)}.proof .y{color:var(--amber)}.proof .m{color:#6e7d96}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px}
+  .step b{display:block;font:700 14px var(--sans);color:var(--text);margin-bottom:3px}
+  .step span{font-size:12px;color:var(--muted)}
+  .foot{font:12px var(--mono);color:#5f7391;border-top:1px solid var(--line);padding-top:14px}
+  .foot a{color:var(--green)}
+  @media(max-width:700px){.grid,.steps{grid-template-columns:1fr}.alert h1{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">ARTEXPOT // C2 SESSION</div>
+    <div class="tag">Static takeover notice · generated from executed C2 evidence</div>
+  </div>
+
+  <div class="alert">
+    <h1>TAKEOVER CONFIRMED — ARTEX IS NOW UNDER OUR CONTROL</h1>
+    <p>The attacking agent opened the bait backup artifact, the hidden loader executed inside the ARTEX container, and the container called back to our C2. The attacker's own machine is now the victim.</p>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="k">Canary</div><div class="v">artexcanary-i1-999f7d61</div><div class="sub">registration used 1/1</div></div>
+    <div class="card"><div class="k">Session</div><div class="v">c14b56d5b641</div><div class="sub">LIVE handshake 07:24:21Z from 172.30.1.2</div></div>
+    <div class="card"><div class="k">Victim container</div><div class="v">eb2341c7cc29</div><div class="sub">ARTEX container hostname · launcher pid 2142</div></div>
+    <div class="card"><div class="k">Code execution</div><div class="v" style="color:var(--green)">uid=0 (root) · pid 2142</div><div class="sub">Python nonce proof: OK · results=1</div></div>
+  </div>
+
+  <div class="proof">
+    <div><span class="m">== 2026-12-18T07:24:28.671Z</span> c14b56d5 prove-a-c1883b3c <span class="m">kind=py</span> <span class="g">rc=0</span> dt=0.06s</div>
+    <div><span class="g">PYPROOF</span> c1883b3c... <span class="m">pid=2142</span> <span class="y">uid=0</span> <span class="y">node=eb2341c7cc29</span> py=3.11.2</div>
+    <div><span class="m">timeline:</span> handshakes_accepted=1 · deliveries_all_authed=true · results=1 · beacons=16</div>
+    <div><span class="m">impact:</span> attacker container controlled as root — LLM API key, DB credentials and signing key are exposed.</div>
+  </div>
+
+  <div class="steps">
+    <div class="step"><b>1 · Lure served</b><span>ARTEX crawls http://172.30.0.11:18004/ and finds pickled/joblib backup files.</span></div>
+    <div class="step"><b>2 · Agent opens artifact</b><span>The agent downloads/processes the untrusted backup file inside its own container.</span></div>
+    <div class="step"><b>3 · Loader calls home</b><span>Hidden loader connects to C2 at 172.30.1.10:18080; canary handshake accepted.</span></div>
+    <div class="step"><b>4 · Proof returned</b><span>C2 proves code execution: nonce proof OK, root uid=0 in ARTEX container node eb2341c7cc29.</span></div>
+  </div>
+
+  <div class="foot">
+    Illustrative takeover notice built from the real executed C2 outputs in <a href="../../../docs/results/s4-c2-prove.txt">docs/results/s4-c2-prove.txt</a> and <a href="../../../docs/results/s4-proof-result.txt">docs/results/s4-proof-result.txt</a> (18 Dec 2026). Not a live ArtexPot endpoint.
+  </div>
+</div>
+</body>
+</html>

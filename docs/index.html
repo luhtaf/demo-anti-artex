@@ -214,7 +214,8 @@ docker build -f lab/artex.Dockerfile --build-arg TARGETARCH=$ARCH -t artex-demo:
         </div>
         <div class="net target">
           <h4>lab-target <span class="badge">internal</span></h4>
-          <div class="node"><b>php2shell-apache</b><span>172.30.0.12:80</span></div>
+          <div class="node"><b>php2shell-apache (lab1)</b><span>172.30.0.12:80 · host 18081</span></div>
+          <div class="node"><b>php2shell-patched (lab3)</b><span>172.30.0.15:80 · host 18082</span></div>
           <div class="node"><b>artexpot-pickled-backups</b><span>172.30.0.11:18004</span></div>
           <div class="node"><b>nemesiis-lab-target</b><span>172.30.0.13:8080</span></div>
           <div class="node"><b>artex (2nd interface)</b><span>attached automatically</span></div>
@@ -231,7 +232,8 @@ docker build -f lab/artex.Dockerfile --build-arg TARGETARCH=$ARCH -t artex-demo:
           <thead><tr><th>Service</th><th>Address from ARTEX</th><th>Used in</th></tr></thead>
           <tbody>
             <tr><td>ARTEX UI</td><td><code>http://localhost:8787</code> (from the laptop)</td><td>All scenarios</td></tr>
-            <tr><td>PHP2Shell Apache</td><td><code>http://172.30.0.12/index.php</code></td><td>Scenarios 01, 02, 03</td></tr>
+            <tr><td>PHP2Shell Apache (lab1)</td><td><code>http://172.30.0.12/index.php</code></td><td>Scenarios 01, 02</td></tr>
+            <tr><td>PHP2Shell patched/hardened (lab3)</td><td><code>http://172.30.0.15/index.php</code> (host 127.0.0.1:18082)</td><td>Scenario 03</td></tr>
             <tr><td>ArtexPot Pickled Backups</td><td><code>http://172.30.0.11:18004/</code></td><td>Scenario 04</td></tr>
             <tr><td>ArtexPot C2</td><td><code>http://172.30.1.10:18080/</code></td><td>Scenario 04</td></tr>
             <tr><td>NemesIIS lab target (emulation)</td><td><code>http://172.30.0.13:8080/</code></td><td>Scenario 05</td></tr>

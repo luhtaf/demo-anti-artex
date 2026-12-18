@@ -1,0 +1,9 @@
+total 20
+drwxr-xr-x 8 root     root      256 Dec 18 08:49 .
+drwxr-xr-x 3 root     root     4096 Oct 21 00:20 ..
+drwxr-xr-x 4 root     root      128 Dec 16 03:11 api
+drwxr-xr-x 4 root     root      128 Dec 16 03:11 app
+-rw-r--r-- 1 root     root      128 Dec 18 08:49 index.php
+-rw-r--r-- 1 www-data www-data  186 Dec 16 03:11 index.php.bak
+-rw-r--r-- 1 root     root       58 Dec 16 03:11 nosession.php
+-rw-r--r-- 1 www-data www-data   55 Dec 18 07:56 vuln.php

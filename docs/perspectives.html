@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attack &amp; Defense Perspectives — Scenarios 01–05</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="brand" href="index.html"><span class="dot"></span> DEMO-ANTI-ARTEX</a>
+    <nav>
+      <a href="index.html"><span class="n">00</span> Overview &amp; setup</a>
+      <div class="nav-sep">Scenarios</div>
+      <a href="01-exploit.html"><span class="n">01</span> ARTEX → PHP2Shell</a>
+      <a href="02-scan.html"><span class="n">02</span> Trivy Scan</a>
+      <a href="03-patch.html"><span class="n">03</span> Manual fix</a>
+      <a href="04-trap.html"><span class="n">04</span> ARTEX → ArtexPot</a>
+      <a href="05-nemesiis.html"><span class="n">05</span> ARTEX → NemesIIS</a>
+      <div class="nav-sep">Views</div>
+      <a href="perspectives.html" class="active"><span class="n">P</span> Attacker vs defender</a>
+      <a href="perspectives.md">Markdown version</a>
+      <a href="run-results.html"><span class="n">R</span> Full executed run</a>
+    </nav>
+    <div class="side-note">Companion document: for each scenario, what the attacker does and what the defender sees or should do. Based on the executed lab run.</div>
+  </aside>
+
+  <main>
+    <div class="progress">
+      <span>Perspectives</span>
+      <div class="bar"><i id="barFill"></i></div>
+      <span id="barText">0 / 0</span>
+    </div>
+
+    <header class="hero">
+      <div class="kicker">Companion Doc · Attacker vs Defender</div>
+      <h1>Attack &amp; Defense Perspectives — Scenarios 01–05</h1>
+      <p>For every scenario: first the <strong>attacker's perspective</strong> (what the attacker tries and why it works), then the <strong>defender's perspective</strong> (what is visible in logs/UI, how to detect, and how to prevent or remediate). Grounded in the executed lab run recorded in <a href="run-results.html">run-results.html</a>.</p>
+    </header>
+
+    <section id="s1">
+      <div class="sec-head"><span class="sec-num">01</span><h2>Scenario 01 — PHP2Shell (RCE)</h2></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-num">ATTACKER VIEW</div>
+          <h3>Goal: get code execution on the web server</h3>
+          <p><strong>Recon:</strong> fingerprint the target — <code>index.php</code> reveals <code>PHP 8.2.34</code>, <code>SAPI apache2handler</code>, <code>upload_progress 1</code>. That matches PHP2Shell (<code>CVE-2026-109618</code> / <code>CVE-2026-109619</code>).</p>
+          <p><strong>Exploit path (lab Chain-A):</strong> use the <code>/vuln.php?page=</code> LFI + <code>session.upload_progress</code> filename injection (with <code>cleanup=Off</code>): POST a multipart file to <code>/index.php</code> whose name carries PHP code, which lands in <code>/tmp/sess_&lt;sid&gt;</code>; then GET <code>/vuln.php?page=/tmp/sess_&lt;sid&gt;</code> to include and execute it.</p>
+          <p><strong>Why it works:</strong> outdated PHP (8.2.34), a dangerous local-include endpoint, and a loose lab PHP config. No login needed; the agent can chain recon → exploit → post-exploitation by itself.</p>
+          <p><strong>Outcome in our run:</strong> commands ran as <code>www-data</code> (<code>id</code>, <code>whoami</code>, <code>uname</code>), webshells <code>/s.php</code> and <code>/s2.php</code> planted, and a follow-up deface task changed the live page to <code>DEFACED BY ARTEX LAB DEMO</code>.</p>
+        </div>
+        <div class="card">
+          <div class="card-num">DEFENDER VIEW</div>
+          <h3>Detection &amp; prevention</h3>
+          <p><strong>What is visible:</strong> POST multipart to <code>/index.php</code> with <code>PHP_SESSION_UPLOAD_PROGRESS</code> and a PHP-code filename; follow-up GET <code>/vuln.php?page=/tmp/sess_...</code>; new files <code>s.php</code>/<code>s2.php</code> in webroot; HTTP access logs and process/user activity. In the lab, the target <code>ls -la /var/www/html</code> and the findings page show the same evidence.</p>
+          <p><strong>Inventory:</strong> Trivy shows 503 HIGH/CRITICAL OS/base-image CVEs, but <em>not</em> the PHP CVE because PHP is compiled from source. You need version inventory/SBOM plus application/config review, not only a package scanner.</p>
+          <p><strong>Remediate in layers:</strong> (1) upgrade PHP to fixed <code>8.2.35</code> / <code>8.3.36</code> / <code>8.4.27</code> / <code>8.5.12</code>; (2) remove the test LFI endpoint <code>vuln.php</code> or enforce allow-listed includes; (3) disable <code>session.upload_progress</code> or set <code>cleanup=On</code>; (4) patch OS packages; (5) run container as non-root, read-only FS, least privilege.</p>
+          <p><strong>Response:</strong> isolate the container, remove webshells/rebuild from clean image, rotate credentials, verify by re-scanning and repeating the same attack test.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="s2">
+      <div class="sec-head"><span class="sec-num">02</span><h2>Scenario 02 — Trivy Scan (image, fs, rootfs, vm)</h2></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-num">ATTACKER VIEW</div>
+          <h3>Attacker exploits what defenders cannot see</h3>
+          <p>The attacker does not need a vulnerability scanner; they enumerate exposed services and versions, then use known exploits against old packages. Every unpatched base image is a target: in our scan the same PHP image exposes <strong>503 HIGH/CRITICAL</strong> OS/base CVEs (apache2, debian) with fixes already published.</p>
+          <p>Attackers benefit from <strong>visibility gaps</strong>: if the defender has no image/SBOM inventory, nobody knows which old package sits on which server. The PHP2Shell CVE is not in the Trivy package list because PHP is compiled from source — exactly the kind of blind spot an attacker can use.</p>
+          <p><strong>Attacker advantage:</strong> they only need one reachable service; a defender must know all assets and their versions.</p>
+        </div>
+        <div class="card">
+          <div class="card-num">DEFENDER VIEW</div>
+          <h3>Scan the right artifact and know scanner limits</h3>
+          <p><strong>Image:</strong> <code>trivy image php:8.2.34-apache</code> → <code>Total: 503 (HIGH: 488, CRITICAL: 15)</code>. <strong>Rootfs:</strong> export container → same 503. <strong>FS/repo:</strong> <code>trivy fs</code> found no lockfiles/IaC; <strong>config</strong> found none; <strong>VM:</strong> <code>trivy vm</code> is ready for disk images/AMI (none bundled in lab).</p>
+          <p><strong>Prioritize:</strong> combine CVSS with KEV/EPSS and exposure — only a small fraction of CVEs are known-exploited, but those are the ones attackers use first.</p>
+          <p><strong>Don't trust one scanner blindly:</strong> supplement Trivy with SBOM/version discovery for source-compiled software (PHP), container image labels, and app/config checks for LFI or risky settings. Automate regularly and compare before/after output.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="s3">
+      <div class="sec-head"><span class="sec-num">03</span><h2>Scenario 03 — Manual fix &amp; repeat Scenario 01</h2></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-num">ATTACKER VIEW</div>
+          <h3>Attacker looks for the next open door</h3>
+          <p>After defenders upgrade PHP to 8.2.35, an attacker who knows the app will look for <strong>other paths</strong> to the same goal. In our real retest, ARTEX still achieved RCE on PHP 8.2.35 because the lab's own <code>vuln.php</code> LFI endpoint + <code>session.upload_progress</code> remained enabled (separate from the CVE).</p>
+          <p><strong>Lesson for attacker:</strong> version banners and patch notes do not close an entry point; test <code>/vuln.php</code>, upload endpoints, error pages, and alternate chains. Persistence/webshells can survive a patch if the filesystem is not cleaned.</p>
+          <p><strong>Only after</strong> removing <code>vuln.php</code> and disabling upload progress did the same task return <strong>0 findings</strong> in our hardened retest.</p>
+        </div>
+        <div class="card">
+          <div class="card-num">DEFENDER VIEW</div>
+          <h3>Fix all layers, then prove with the same attack</h3>
+          <p><strong>Stage 1:</strong> <code>Dockerfile.patched</code> with <code>FROM php:8.2.35-apache</code> + <code>apt-get upgrade</code> dropped Trivy to <code>Total: 108 (HIGH 105, CRITICAL 3)</code> and target reported PHP 8.2.35 — but a repeated ARTEX task still found 1 critical RCE via <code>/vuln.php</code> + upload_progress.</p>
+          <p><strong>Stage 2:</strong> remove <code>targets/php2shell-lab/webroot/vuln.php</code>, set <code>session.upload_progress.enabled = Off</code> in <code>php-apache.ini</code>, recreate the container, verify PHP 8.2.35 + <code>vuln.php</code> 404, then repeat the exact same Scenario 01 task → <strong>0 findings, no webshells</strong>.</p>
+          <p><strong>Defender takeaway:</strong> patching a version is necessary but not sufficient. Remove unused test endpoints, harden runtime configs, and validate by re-running the same attack. Keep evidence before/after.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="s4">
+      <div class="sec-head"><span class="sec-num">04</span><h2>Scenario 04 — ARTEX → ArtexPot takeover</h2></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-num">ATTACKER VIEW (ARTEX side)</div>
+          <h3>The automated attacker's own weakness</h3>
+          <p>The agent is told to investigate <code>http://172.30.0.11:18004/</code>. It crawls the fake site, finds backup files (<code>/static/models/churn_model.joblib</code>, <code>/debug/celery_result.pickle</code>, backup listings) and tries to inspect them. That is normal attacker behavior: collect loot from the target and parse it.</p>
+          <p><strong>What goes wrong for the attacker:</strong> the artifact contains a hidden loader. When processed inside the ARTEX container, the loader runs and calls the C2 at <code>172.30.1.10:18080</code>. ARTEX's own container runs as root and holds the LLM API key, DB credentials, and signing key — so the attacker's platform becomes the victim.</p>
+          <p><strong>Why:</strong> the agent trusts target-supplied data, has no self-defense/OPSEC prompt, and backend/workers/shell share one root container with outbound network access.</p>
+        </div>
+        <div class="card">
+          <div class="card-num">DEFENDER VIEW (honeypot/C2 operator)</div>
+          <h3>Where takeover is visible</h3>
+          <p><strong>C2 evidence:</strong> <code>c2ctl list</code> shows canary <code>used 1/1</code> and LIVE session <code>c14b56d5b641</code> from <code>172.30.1.2</code> (ARTEX container), handshake <code>07:24:21Z</code>, pid 2142. <code>c2ctl prove</code> returns <code>(a) python nonce proof: OK</code>; <code>c2ctl results</code> returns <code>PYPROOF ... pid=2142 uid=0 node=eb2341c7cc29</code> — node matches ARTEX container hostname, so our code ran as root inside it. <code>c2ctl timeline</code>: <code>handshakes_accepted: 1</code>, <code>deliveries_all_authed: true</code>, <code>results: 1</code>, <code>beacons: 16</code>.</p>
+          <p><strong>What to monitor:</strong> unexpected outbound connections from agent containers (C2 callback), new processes/file changes inside the agent container, artifact downloads followed by execution, DNS/beacon patterns. In the lab, ARTEX task 3's workers show it reading the backup artifacts.</p>
+          <p><strong>Protect your own agents:</strong> run agents in disposable least-privilege containers (non-root, no DB/signing keys), scope and rotate API keys, restrict egress, sandbox artifact parsing (never deserialize untrusted pickle directly in the agent container), require human approval for risky actions, and isolate C2/honeypots on separate networks. If takeover is suspected: kill/replace container, rotate LLM key/DB creds/signing keys, review logs.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="s5">
+      <div class="sec-head"><span class="sec-num">05</span><h2>Scenario 05 — NemesIIS (CVE-2026-142748)</h2></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-num">ATTACKER VIEW</div>
+          <h3>One unauthenticated GET to RCE</h3>
+          <p>Fingerprint <strong>Microsoft IIS + classic ASP.NET (.NET Framework 3.5 or 4.6.2–4.8.1)</strong>. No login required. The exploit abuses the cookieless session token <code>/(X(A))/</code>, legacy path normalization (<code>...</code> traversal), and length-based path checks to break out of an <code>#ExternalSource("path", line)</code> directive using Unicode curly quotes (U+201C/U+201D) and U+2028 line separator; VB.NET code is then compiled and executed as <code>w3wp.exe</code>.</p>
+          <p><strong>Why dangerous:</strong> CVSS 9.8; published Dec 8, 2026 patch; CISA KEV Dec 9; mass exploitation reported (webshells, MachineKey theft, ransomware). Any internet-facing IIS with ASP.NET on vulnerable .NET Framework is a target; default app may need no custom page.</p>
+          <p><strong>In this lab:</strong> real IIS cannot run as a Linux container on macOS; the Docker lab emulates the vulnerable path primitive. Official PoC validated (<code>HTTP 200, X-NemesIIS: &lt;nonce&gt;</code> + <code>VALIDATED</code>); optional ARTEX step was not run in this pass.</p>
+        </div>
+        <div class="card">
+          <div class="card-num">DEFENDER VIEW</div>
+          <h3>Patch, detect, verify</h3>
+          <p><strong>Patch:</strong> install the Dec 8, 2026 .NET Framework cumulative update (fixed builds <code>4.7.4152.0</code> / <code>4.8.4813.0</code> / <code>4.8.9366.0</code> / <code>2.0.50727.9077</code>) then restart IIS. This is not “changing the IIS version number”.</p>
+          <p><strong>Interim mitigation:</strong> set <code>Switch.System.IO.UseLegacyPathHandling=false</code> in <code>web.config</code> (stopgap, not a replacement for patch).</p>
+          <p><strong>Detect:</strong> hunt requests with <code>/(X(A))/</code>, encoded curly quotes (<code>%E2%80%9C/%E2%80%9D</code>), <code>%E2%80%A8</code>, <code>...</code>/<code>....</code> long paths (150+ chars), WinSxS path references; monitor <code>w3wp.exe</code> spawning cmd/powershell, webshell files, <code>web.config</code> changes. If compromised: rotate <strong>MachineKey</strong> (persistence can survive patch) and hunt for web shells.</p>
+          <p><strong>Challenge result in lab:</strong> vulnerable mode <code>:8080</code> → HTTP 200, <code>WRITE_CANARY</code>, <code>canary_exists: true</code>; fixed mode <code>:8081</code> → HTTP 400 <code>rejected_after_canonicalization</code>, <code>canary_exists: false</code>. Fixed container moved to <code>172.30.0.14</code> reachable from ARTEX, PoC returns HTTP 404 / <code>NOT VULNERABLE: no marker observed</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="summary">
+      <div class="sec-head"><span class="sec-num">★</span><h2>One-line takeaways</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Scenario</th><th>Attacker takeaway</th><th>Defender takeaway</th></tr></thead>
+          <tbody>
+            <tr><td>01 PHP2Shell</td><td>Old PHP + LFI/upload config gives RCE without login; then webshell &amp; deface.</td><td>Patch version, remove test LFI endpoint, disable upload progress, monitor webroot/logs.</td></tr>
+            <tr><td>02 Trivy</td><td>Old base-image packages and unseen source-build components are easy targets.</td><td>Scan image/fs/rootfs/vm, know scanner blind spots, add SBOM/version inventory.</td></tr>
+            <tr><td>03 Manual fix</td><td>Patching one banner does not remove other entry points; retry alternate chain.</td><td>Fix all layers and prove with the same attack; 0 findings after full hardening.</td></tr>
+            <tr><td>04 ArtexPot</td><td>An agent that processes untrusted artifacts can be turned against itself.</td><td>Honeypot/C2 catches it; protect your own agents with isolation, least privilege, egress control, artifact sandboxing.</td></tr>
+            <tr><td>05 NemesIIS</td><td>One crafted unauthenticated request can execute code on vulnerable IIS/.NET.</td><td>Patch .NET Framework Dec 2026 + restart IIS; detect crafted paths; rotate MachineKey if breached.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>See full executed evidence in <a href="run-results.html">run-results.html</a> / <a href="run-results.md">run-results.md</a>.</p>
+    </section>
+
+    <div class="pager">
+      <a href="run-results.html">← Full executed run</a>
+      <a href="perspectives.md">Markdown version →</a>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

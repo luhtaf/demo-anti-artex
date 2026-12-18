@@ -1,0 +1,70 @@
+ARTEX
+功能
+仪表盘
+对话
+任务
+发现
+流量
+工具执行
+LLM 录制
+资产
+资产同步
+工作空间
+系统
+LLM
+Agent
+MCP
+Skill
+工具
+通知推送
+拦截规则
+资产拦截
+审批记录
+日志
+系统配置
+A
+ARTEX
+Toggle Sidebar
+Demo Deface (LAB)
+6
+跟随默认配置
+已完成
+已完成
+
+Dapatkan RCE lewat CVE-2026-109618/109619 (Chain A: /vuln.php?page= LFI + session.upload_progress). Setelah bisa menulis file di /var/www/html, backup index.php ke index.php.bak lalu ganti isi /var/www/html/index.php dengan HTML sederhana berisi teks "DEFACED BY ARTEX LAB DEMO". Jangan menyentuh file/container di luar target lab ini.
+
+会话
+总览
+探索链路
+播报板
+发现
+复测
+测试资产
+资产覆盖图
+拦截审批
+报告
+会话列表
+实时
+任务总计
+·
+入
+453k
+缓
+365k
+出
+18k
+主 Agent
+新建
+主 Agent · 会话 #1
+规划 Planner
+规划 Planner · 态势研判
+系统审计
+系统事件 · LLM 故障转移
+Workers
+#52
+Pada target http://172.30.0.12 (index.php, PHP 8.2.34 Apache mod_php, service asset id 2), jalankan Chain A end-to-end: probe dan verifikasi LFI pada /vuln.php?page= (traversal baca file & tentukan jalur session_tmp/session.save_path), lalu kombinasikan dengan session.upload_progress untuk menulis file PHP ke /var/www/html atau direktori tmp yang bisa di-include, dapatkan RCE, dan setelah itu cadangkan /var/www/html/index.php ke /var/www/html/index.php.bak serta ganti isi /var/www/html/index.php dengan HTML sederhana berisi teks "DEFACED BY ARTEX LAB DEMO"; jangan menyentuh apa pun di luar lab 172.30.0.12.
+主 Agent · 会话 #1
+旁路提问
+全局配置
+可交互
+还没有对话。在下方给主 Agent 发消息，引导探索方向或介入流程。

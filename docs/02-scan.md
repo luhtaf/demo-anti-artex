@@ -13,6 +13,12 @@ Web version: [02-scan.html](02-scan.html) · Previous: [Scenario 01](01-exploit.
 
 > What to understand: Trivy reads package metadata/SBOM (package name + version). In the official `php:8.2.34-apache` image, PHP is compiled from source and has no package metadata. Trivy will show hundreds of old CVEs from OS/base image packages (apache2, debian), not `CVE-2026-109618/109619`. That is exactly the asset inventory lesson: a scanner only sees what is recorded.
 
+> **Files used in this scenario:**
+> - Image/container scanned: `php:8.2.34-apache` / `php2shell-apache` (from `targets/php2shell-lab/docker-compose.yml`)
+> - Filesystem/config target: `targets/php2shell-lab/`
+> - Rootfs export: `runtime/rootfs/` (created from `docker export php2shell-apache`)
+> - Outputs: `runtime/out/trivy-image-8.2.34.txt`, `trivy-fs-php2shell.txt`, `trivy-rootfs-8.2.34.txt`; executed evidence: `docs/results/s2-*`
+
 ## 1. Preparation & Trivy DB
 
 ```bash
