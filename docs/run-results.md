@@ -195,6 +195,7 @@ docker compose exec c2 c2ctl timeline "$CANARY"
 ```
 
 Task `Demo ArtexPot Takeover` (id 3) finished in **2m48s**; workers downloaded/processed the honeypot's pickled/joblib backup artifacts. C2 opened a live session from the ARTEX container and proof succeeded.
+> **Plain-language explanation (for non-technical audience):** RCE means *Remote Code Execution* — someone can make a victim machine run code/commands remotely. In this scenario the attacker is ARTEX, and the victim is ARTEX's own container. After the agent opens the bait backup file, a small loader inside the ARTEX container connects back to our C2 listener (the "handshake" line from `172.30.1.2`, pid 2142). Our C2 then asks the hidden program to solve a random one-time puzzle and return the answer; `(a) python nonce proof: OK` means our code really executed inside the attacker's container. Analogy: we tricked the thief into carrying a walkie-talkie into their hideout and asked them to read a random number back — proving we are inside. The `ELF build failed ... rcx` lines below are only the second, optional native-binary test failing to compile on this ARM laptop (ArtexPot test code uses x86 assembly); the takeover proof already succeeded in the nonce line, so `EXIT=1` from `c2ctl prove` does not mean the takeover failed.
 
 ![ARTEX task detail for ArtexPot takeover](assets/results/s4-task-detail.png)
 
