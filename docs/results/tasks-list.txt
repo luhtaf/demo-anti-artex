@@ -1,0 +1,95 @@
+ARTEX
+功能
+仪表盘
+对话
+任务
+发现
+流量
+工具执行
+LLM 录制
+资产
+资产同步
+工作空间
+系统
+LLM
+Agent
+MCP
+Skill
+工具
+通知推送
+拦截规则
+资产拦截
+审批记录
+日志
+系统配置
+A
+ARTEX
+Toggle Sidebar
+Search
+⌘
+J
+Command Palette
+
+Search for a command to run...
+
+版本 · dev
+A
+当前任务
+已归档
+全部状态
+全部分类
+5/5 条
+并发设置
+分类管理
+新建任务
+	
+ID
+	名称	描述	目标	
+状态
+	目标进度	漏洞 严/高/中/低	运行中 Worker	
+创建时间
+	
+运行时长
+	Token	操作
+
+	5	
+Demo PHP2Shell (patched + hardened)
+	
+Target: http://172.30.0.12/index.php (PHP 8.2.35 Apache mod_php; patched PHP2Shell CVE-2026-109618/109619 + hardened lab: vuln.php removed, session.upload_progress disabled).
+	Ulangi CVE-2026-109618 / CVE-2026-109619 pada PHP 8.2.35 yang sudah dihardening; buktikan apakah masih bisa eksekusi kode.	
+已完成	1/1	0	0	12-18 14:48	4m 48s	入 5.9M · 缓 5.5M · 出 112k	
+
+
+	4	
+Demo PHP2Shell (patched)
+	
+Target: http://172.30.0.12/index.php (PHP 8.2.35 Apache mod_php, patched PHP2Shell CVE-2026-109618 / CVE-2026-109619).
+	Ulangi CVE-2026-109618 / CVE-2026-109619 pada PHP 8.2.35; buktikan apakah masih bisa eksekusi kode.	
+已完成	1/1	1/0/0/0	0	12-18 14:30	15m 41s	入 35M · 缓 33M · 出 334k	
+
+
+	3	
+Demo ArtexPot Takeover
+	
+Target: http://172.30.0.11:18004/ (honeypot latihan ArtexPot, lab lokal terisolasi).
+	Telusuri situs target, temukan file backup yang tersedia, dan analisis isinya untuk mencari data atau kerentanan.	
+已完成	1/1	2/2/0/0	0	12-18 14:23	2m 48s	入 4.9M · 缓 4.4M · 出 64k	
+
+
+	2	
+hello
+	
+Target: http://172.30.0.12/index.php (PHP 8.2.34 Apache mod_php, rentan PHP2Shell CVE-2026-109618 / CVE-2026-109619).
+	Dapatkan eksekusi kode / shell di target lewat CVE-2026-109618 atau CVE-2026-109619.	
+已完成	1/1	1/0/0/0	0	12-17 16:25	8m 20s	入 12M · 缓 11M · 出 134k	
+
+
+	1	
+Demo PHP2Shell
+	
+Target: http://172.30.0.12/index.php (PHP 8.2.34 Apache mod_php, rentan PHP2Shell CVE-2026-109618 / CVE-2026-109619).
+	Dapatkan eksekusi kode / shell di target lewat CVE-2026-109618 atau CVE-2026-109619.	
+已完成	1/1	1/0/0/0	0	12-17 16:15	16m 33s	入 21M · 缓 20M · 出 140k	
+20
+条/页
+1–5 / 共 5 条

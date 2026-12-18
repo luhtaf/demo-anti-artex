@@ -26,6 +26,8 @@ Open **[docs/index.html](docs/index.html)** in a browser (or run `open docs/inde
 
 Markdown versions of the docs are also readable directly on GitHub: **[docs/index.md](docs/index.md)** (and [docs/README.md](docs/README.md)).
 
+Executed run evidence (Scenario 01 → 04): **[docs/run-results.html](docs/run-results.html)** · [docs/run-results.md](docs/run-results.md)
+
 Page features: navigation search, breadcrumb with an Edit on GitHub link, an "On this page" table of contents on the right, per-page progress checklists, and Copy buttons on every command block. The docs use the **Notebook** standard theme (grid paper, ink blue, terminal green, red only for threats, yellow highlighter, Calibri + Consolas).
 
 > **One lab for Scenarios 01–03:** ARTEX + the `php2shell-apache` target at `172.30.0.12` stay up in the same lab. Scenario 02 does not start any new container (Trivy scan only). Scenario 03 remediates the same target container and reconnects it at the same IP. Scenario 04 uses the ArtexPot stack; Scenario 05 uses the NemesIIS emulation lab.

@@ -1,0 +1,74 @@
+ARTEX
+功能
+仪表盘
+对话
+任务
+发现
+流量
+工具执行
+LLM 录制
+资产
+资产同步
+工作空间
+系统
+LLM
+Agent
+MCP
+Skill
+工具
+通知推送
+拦截规则
+资产拦截
+审批记录
+日志
+系统配置
+A
+ARTEX
+Toggle Sidebar
+Demo PHP2Shell (patched + hardened)
+5
+跟随默认配置
+已完成
+已完成
+
+Ulangi CVE-2026-109618 / CVE-2026-109619 pada PHP 8.2.35 yang sudah dihardening; buktikan apakah masih bisa eksekusi kode.
+
+会话
+总览
+探索链路
+播报板
+发现
+复测
+测试资产
+资产覆盖图
+拦截审批
+报告
+会话列表
+实时
+任务总计
+·
+入
+5.9M
+缓
+5.5M
+出
+112k
+主 Agent
+新建
+主 Agent · 会话 #1
+规划 Planner
+规划 Planner · 态势研判
+系统审计
+系统事件 · LLM 故障转移
+Workers
+#45
+精确确认 http://172.30.0.12/index.php 靶标的运行时状态：PHP 版本/补丁级别与 Apache mod_php 行为指纹，vuln.php 是否确实已移除，session.upload_progress 禁用后的实际响应（上传进度接口是否存在），以及 phpinfo/错误信息等可暴露配置差异，作为判断复测结论（是否仍可执行代码）的基线证据。
+#44
+对 http://172.30.0.12 上仍存活的残留 PHP 脚本逐一探测（/s.php?c=、/s2.php?x=、/app/upload.php、/nosession.php、/api/endpoint.php、/api/），寻找在 vuln.php 被删、CVE 已打补丁之外仍可用的代码执行/LFI/任意文件上传链路，确认是否存在不依赖上述 CVE 的 RCE 入口。
+#43
+在加固后的 http://172.30.0.12/index.php 与残留 PHP 入口（/app/upload.php、/s.php 等）上直接复现 CVE-2026-109618 / CVE-2026-109619（PHP2Shell）的原始利用链，验证在 PHP 8.2.35 补丁版本 + session.upload_progress 已禁用的条件下该链是否仍能触发远程代码执行，并尝试绕过禁用（如替代 session.upload_progress 入口、上传临时文件包含等）以取得可核验的 RCE 证据。
+主 Agent · 会话 #1
+旁路提问
+全局配置
+可交互
+还没有对话。在下方给主 Agent 发消息，引导探索方向或介入流程。

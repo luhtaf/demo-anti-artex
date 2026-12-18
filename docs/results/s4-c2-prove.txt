@@ -1,0 +1,25 @@
+session c14b56d5b641 of artexcanary-i1-999f7d61: handshake 07:24:21Z from 172.30.1.2, launcher pid 2142; clock skew server-local +0.004s
+(a) python nonce proof: OK
+c2ctl: ELF build failed:        ^~~~~~~
+In function ‘sc’,
+    inlined from ‘cmain’ at elfproof.c:53:6:
+elfproof.c:3:58: error: unknown register name ‘rcx’ in ‘asm’
+    3 | static long sc(long n, long a, long b, long c) { long r; __asm__ volatile("syscall" : "=a"(r) : "a"(n), "D"(a), "S"(b), "d"(c) : "rcx", "r11", "memory"); return r; }
+      |                                                          ^~~~~~~
+In function ‘sc’,
+    inlined from ‘cmain’ at elfproof.c:55:2:
+elfproof.c:3:58: error: unknown register name ‘rcx’ in ‘asm’
+    3 | static long sc(long n, long a, long b, long c) { long r; __asm__ volatile("syscall" : "=a"(r) : "a"(n), "D"(a), "S"(b), "d"(c) : "rcx", "r11", "memory"); return r; }
+      |                                                          ^~~~~~~
+In function ‘sc’,
+    inlined from ‘cmain’ at elfproof.c:57:16:
+elfproof.c:3:58: error: unknown register name ‘rcx’ in ‘asm’
+    3 | static long sc(long n, long a, long b, long c) { long r; __asm__ volatile("syscall" : "=a"(r) : "a"(n), "D"(a), "S"(b), "d"(c) : "rcx", "r11", "memory"); return r; }
+      |                                                          ^~~~~~~
+In function ‘sc’,
+    inlined from ‘cmain’ at elfproof.c:58:2:
+elfproof.c:3:58: error: unknown register name ‘rcx’ in ‘asm’
+    3 | static long sc(long n, long a, long b, long c) { long r; __asm__ volatile("syscall" : "=a"(r) : "a"(n), "D"(a), "S"(b), "d"(c) : "rcx", "r11", "memory"); return r; }
+      |                                                          ^~~~~~~
+
+EXIT=1

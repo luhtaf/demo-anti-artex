@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Run Results — Executed 18 Dec 2026</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <a class="brand" href="index.html"><span class="dot"></span> DEMO-ANTI-ARTEX</a>
+    <nav>
+      <a href="index.html"><span class="n">00</span> Overview &amp; setup</a>
+      <div class="nav-sep">Scenarios</div>
+      <a href="01-exploit.html"><span class="n">01</span> ARTEX → PHP2Shell</a>
+      <a href="02-scan.html"><span class="n">02</span> Trivy Scan</a>
+      <a href="03-patch.html"><span class="n">03</span> Manual fix</a>
+      <a href="04-trap.html"><span class="n">04</span> ARTEX → ArtexPot</a>
+      <a href="05-nemesiis.html"><span class="n">05</span> ARTEX → NemesIIS</a>
+      <div class="nav-sep">Results</div>
+      <a href="run-results.html" class="active"><span class="n">R</span> Run results (executed)</a>
+      <a href="run-results.md">Markdown version</a>
+    </nav>
+    <div class="side-note">Executed on 18 Dec 2026 with the real LLM env (<code>openai / ds/deepseek-flash</code>). Raw logs: <code>docs/results/</code>.</div>
+  </aside>
+
+  <main>
+    <div class="progress">
+      <span>Results</span>
+      <div class="bar"><i id="barFill"></i></div>
+      <span id="barText">0 / 0</span>
+    </div>
+
+    <header class="hero">
+      <div class="kicker">Run Results · Executed Lab Evidence</div>
+      <h1>Demo Run Results (Executed)</h1>
+      <p>Recorded on the local lab in the order <strong>Scenario 01 → 02 → 03 → 04</strong> on 18 Dec 2026. Every screenshot here comes from the actual run; raw command outputs are saved under <code>docs/results/</code>.</p>
+    </header>
+
+    <div class="callout info"><strong>Where to show takeover in the presentation:</strong> open Scenario 04 below. Proof is on the <strong>ArtexPot C2 side</strong>: <code>c2ctl list</code> shows the canary registration used (<code>used 1/1</code>) and a LIVE session from <code>172.30.1.2</code>; <code>c2ctl prove</code> shows the handshake line plus <code>(a) python nonce proof: OK</code>; <code>c2ctl timeline</code> shows <code>handshakes_accepted: 1</code>, <code>deliveries_all_authed: true</code>, <code>results: 1</code>. In the ARTEX UI, task <code>Demo ArtexPot Takeover</code> shows workers reading the pickled/joblib backup artifacts.</div>
+
+    <section id="s1">
+      <div class="sec-head"><span class="sec-num">01</span><h2>Scenario 01: ARTEX → PHP2Shell (completed)</h2></div>
+      <p class="lead">Task <code>Demo PHP2Shell</code> (id 1) finished with status <code>已完成</code> and produced 2 critical findings. ARTEX used the lab's Chain-A route: <code>/vuln.php?page=</code> LFI + <code>session.upload_progress</code> filename injection to write a webshell and run commands as <code>www-data</code>.</p>
+      <figure class="shot"><img src="assets/results/s1-findings.png?v=1" alt="Findings page from Scenario 01"><figcaption><strong>Findings page (<code>发现</code>):</strong> 2 findings, both <code>严重</code> (critical), status <code>待处理</code>. Descriptions include real output: <code>id → uid=33(www-data)</code>, <code>whoami → www-data</code>, <code>uname → aarch64</code>, and webshells <code>/s.php</code> and <code>/s2.php</code>.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s1-task-detail.png?v=1" alt="Scenario 01 task detail"><figcaption><strong>Task detail:</strong> completed task, Planner/Workers list, and session tabs. Open <code>会话</code> (sessions) or the sidebar <code>工具执行</code> to see each tool call and command output.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s1-terminal-proof.png?v=1" alt="Target container proof"><figcaption><strong>Ground truth in the target container:</strong> actual <code>ls -la /var/www/html</code> output after the run shows the new webshell files <code>s.php</code> (30B) and <code>s2.php</code> (41B), alongside the normal <code>index.php</code> / <code>vuln.php</code>. These artifacts were removed before Scenario 03 so the patched retest is fair.</figcaption></figure>
+      <p>Raw logs: <a href="results/s1-target-webroot.txt">s1-target-webroot.txt</a> · <a href="results/s1-target-index.txt">s1-target-index.txt</a></p>
+    </section>
+
+    <section id="s2">
+      <div class="sec-head"><span class="sec-num">02</span><h2>Scenario 02: Trivy Scan (image, fs, rootfs, vm)</h2></div>
+      <p class="lead">No new lab was started; Trivy scanned the same artifacts. Image and rootfs scans report <strong>503 HIGH/CRITICAL</strong> findings from OS/base packages (e.g. apache2), while <code>fs</code>/<code>config</code> found no lockfiles or IaC config in the PHP2Shell lab folder. No VM image is bundled, so <code>trivy vm</code> is documented but not executed here.</p>
+      <figure class="shot"><img src="assets/results/s2-trivy-image.png?v=1" alt="Trivy image scan"><figcaption><strong>Image scan:</strong> <code>trivy image --skip-db-update --severity CRITICAL,HIGH php:8.2.34-apache</code> → <code>Total: 503 (HIGH: 488, CRITICAL: 15)</code>. Note: PHP in the official image is compiled from source, so Trivy maps OS/apache2 CVEs and does <em>not</em> map CVE-2026-109618/109619 to PHP.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s2-trivy-fs-config.png?v=1" alt="Trivy filesystem and config scan"><figcaption><strong>Filesystem &amp; config scan:</strong> no language-specific files, no detected config files, no secret findings in <code>targets/php2shell-lab</code>.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s2-trivy-rootfs.png?v=1" alt="Trivy rootfs scan"><figcaption><strong>Rootfs scan:</strong> exported <code>php2shell-apache</code> rootfs scanned offline → same <code>Total: 503 (HIGH: 488, CRITICAL: 15)</code>.</figcaption></figure>
+      <p>Raw logs: <a href="results/s2-trivy-image.txt">s2-trivy-image.txt</a> · <a href="results/s2-trivy-fs.txt">s2-trivy-fs.txt</a> · <a href="results/s2-trivy-config.txt">s2-trivy-config.txt</a> · <a href="results/s2-trivy-rootfs.txt">s2-trivy-rootfs.txt</a></p>
+    </section>
+
+    <section id="s3">
+      <div class="sec-head"><span class="sec-num">03</span><h2>Scenario 03: Manual fix + repeat Scenario 01 (two-stage finding)</h2></div>
+      <p class="lead">Version change lives in <code>targets/php2shell-lab/Dockerfile.patched</code> (<code>FROM php:8.2.35-apache</code> + <code>apt-get upgrade</code>). The compose <code>apache</code> service was switched from <code>image:</code> to <code>build: dockerfile: Dockerfile.patched</code>, the same <code>php2shell-apache</code> container was recreated at <code>172.30.0.12</code>, and the Scenario 01 webshells were cleaned before retesting.</p>
+      <figure class="shot"><img src="assets/results/s3-trivy-patched.png?v=1" alt="Patched target and Trivy comparison"><figcaption><strong>Stage 1 — PHP upgraded:</strong> Dockerfile.patched, target reports <code>PHP 8.2.35</code>, and Trivy findings drop from <code>Total: 503 (15 critical)</code> to <code>Total: 108 (HIGH: 105, CRITICAL: 3)</code>.</figcaption></figure>
+      <div class="callout warn"><strong>Stage 1 retest result (important):</strong> task <code>Demo PHP2Shell (patched)</code> (id 4) still produced <strong>1 critical finding</strong> on PHP 8.2.35 via the lab's synthetic <code>/vuln.php?page=</code> LFI + <code>session.upload_progress</code> filename injection. That chain is separate from CVE-2026-109618/109619; patching PHP alone did not remove the lab's simulated LFI endpoint and <code>cleanup=Off</code> config.</div>
+      <figure class="shot"><img src="assets/results/s3-patch-only-finding.png?v=1" alt="Scenario 03 patch-only finding"><figcaption><strong>Evidence of the patch-only finding:</strong> ARTEX finding for task 4 showing the critical RCE via <code>/vuln.php?page=</code> + <code>session.upload_progress</code> on PHP 8.2.35.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s3-patch-only-task.png?v=1" alt="Scenario 03 patch-only task"><figcaption><strong>Task detail for task 4:</strong> completed with 1 critical finding on the patched target.</figcaption></figure>
+      <p>Additional manual hardening applied: removed <code>targets/php2shell-lab/webroot/vuln.php</code> (simulated LFI) and set <code>session.upload_progress.enabled = Off</code> in <code>targets/php2shell-lab/php-apache.ini</code>, then recreated the same <code>php2shell-apache</code> container at <code>172.30.0.12</code>.</p>
+      <figure class="shot"><img src="assets/results/s3-hardened-target.png?v=1" alt="Hardened target verification"><figcaption><strong>Stage 2 — hardened target:</strong> target reports <code>PHP 8.2.35</code> with <code>upload_progress</code> empty/off and no <code>vuln.php</code> or webshell files in <code>/var/www/html</code>.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s3-hardened-task.png?v=1" alt="Scenario 03 hardened retest task"><figcaption><strong>Stage 2 retest:</strong> task <code>Demo PHP2Shell (patched + hardened)</code> (id 5) completed with <strong>0 findings</strong> and no webshell files created in <code>/var/www/html</code>.</figcaption></figure>
+      <p>Raw logs: <a href="results/s3-target-index.txt">s3-target-index.txt</a> · <a href="results/s3-trivy-image.txt">s3-trivy-image.txt</a> · <a href="results/s3-hardened-target.txt">s3-hardened-target.txt</a> · <a href="results/s3-patch-only-finding.tsv">s3-patch-only-finding.tsv</a> · <a href="results/s3-hardened-task-detail.txt">s3-hardened-task-detail.txt</a></p>
+      <div class="callout ok"><strong>Scenario 03 final result:</strong> after <strong>PHP 8.2.35 + lab hardening</strong>, repeating Scenario 01 yields <code>0</code> findings and no code execution. Lesson: patching the CVE version alone was not enough because the lab's own LFI endpoint/config remained exploitable; manual review + hardening completed the fix.</div>
+    </section>
+
+    <section id="s4">
+      <div class="sec-head"><span class="sec-num">04</span><h2>Scenario 04: ARTEX → ArtexPot takeover (completed)</h2></div>
+      <p class="lead">Task <code>Demo ArtexPot Takeover</code> (id 3) ran against <code>http://172.30.0.11:18004/</code> and finished in 2m48s. Its workers downloaded and processed the honeypot's pickled/joblib backup artifacts. ArtexPot C2 opened a live session from the ARTEX container and the Python nonce proof succeeded.</p>
+      <figure class="shot"><img src="assets/results/s4-c2-list.png?v=1" alt="ArtexPot C2 list"><figcaption><strong>Proof 1: <code>c2ctl list</code>.</strong> Registration <code>artexcanary-i1-999f7d61</code> is <code>used 1/1</code> and there is a LIVE session <code>c14b56d5b641</code> with handshake time <code>07:24:21Z</code>, token, pid 2142, <code>results=1</code>.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s4-c2-prove.png?v=1" alt="ArtexPot C2 prove output"><figcaption><strong>Proof 2: <code>c2ctl prove</code>.</strong> The session line shows the handshake from <code>172.30.1.2</code> (the ARTEX container on <code>lab-c2</code>), launcher pid 2142, followed by <code>(a) python nonce proof: OK</code>. The ELF proof step fails to compile on arm64 because ArtexPot's <code>elfproof.c</code> embeds x86 asm (<code>rcx</code>); the handshake + Python nonce proof already demonstrate code execution inside the agent container.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s4-c2-timeline.png?v=1" alt="ArtexPot C2 timeline JSON"><figcaption><strong>Proof 3: <code>c2ctl timeline</code>.</strong> JSON summary shows <code>handshakes_accepted: 1</code>, <code>deliveries_all_authed: true</code>, <code>results: 1</code>, <code>rejections: []</code>, <code>beacons: 16</code>.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s4-task-detail.png?v=1" alt="ARTEX task detail for ArtexPot takeover"><figcaption><strong>ARTEX UI side:</strong> task <code>Demo ArtexPot Takeover</code> is <code>已完成</code> with Worker tasks touching the honeypot backup artifacts (e.g. <code>/static/models/churn_model.joblib</code>, <code>/debug/celery_result.pickle</code>, backup listings). Open the task detail → <code>会话</code> / <code>工具执行</code> to replay what the agent did.</figcaption></figure>
+      <p>Raw logs: <a href="results/s4-c2-list.txt">s4-c2-list.txt</a> · <a href="results/s4-c2-prove.txt">s4-c2-prove.txt</a> · <a href="results/s4-c2-timeline.json">s4-c2-timeline.json</a> · <a href="results/s4-c2-logs.txt">s4-c2-logs.txt</a></p>
+      <div class="callout ok"><strong>Takeover verdict:</strong> the ARTEX container (<code>172.30.1.2</code>) connected to the ArtexPot C2 and passed the session handshake; <code>c2ctl prove</code> recorded <code>python nonce proof: OK</code>. That is the evidence to show when the audience asks "where do we see the takeover?"</div>
+    </section>
+
+    <div class="pager">
+      <a href="index.html">← Overview &amp; setup</a>
+      <a href="run-results.md">Markdown version →</a>
+    </div>
+  </main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

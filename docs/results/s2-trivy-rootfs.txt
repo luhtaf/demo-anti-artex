@@ -1,0 +1,24 @@
+2026-12-18T14:28:42+07:00	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-18T14:28:42+07:00	INFO	[secret] Secret scanning is enabled
+2026-12-18T14:28:42+07:00	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-12-18T14:28:42+07:00	INFO	[secret] Please see https://trivy.dev/docs/v0.69/guide/scanner/secret#recommendation for faster secret detection
+2026-12-18T14:28:43+07:00	INFO	Detected OS	family="debian" version="13.7"
+2026-12-18T14:28:43+07:00	INFO	[debian] Detecting vulnerabilities...	os_version="13" pkg_num=185
+2026-12-18T14:28:43+07:00	INFO	Number of language-specific files	num=0
+│ apache2                 │ CVE-2026-119618 │ CRITICAL │ fixed        │ 2.4.69-1~deb13u1                     │ 2.4.71-1~deb13u1                 │ httpd:2.4/mod_http2: mod_http2: httpd: Remote code execution │
+│                         │ CVE-2026-137827 │          │              │                                      │ 2.4.72-1~deb13u1                 │ mod_http2: httpd: mod_http2: race condition in host name     │
+│                         │ CVE-2026-106023 │ HIGH     │              │                                      │ 2.4.71-1~deb13u1                 │ mod_md: httpd: Denial of Service via NULL pointer            │
+│                         │ CVE-2026-121991 │          │              │                                      │ 2.4.72-1~deb13u1                 │ httpd: mod_ssl: use after free affecting                     │
+│                         │ CVE-2026-130807 │          │              │                                      │                                  │ httpd: mod_ssl UAF in connection shutdown with HTTP/2        │
+│                         │ CVE-2026-138782 │          │              │                                      │                                  │ mod_http2: mod_http2 method pseudo-header NULL pointer       │
+│                         │ CVE-2026-141404 │          │              │                                      │                                  │ mod_http2: mod_http2 assertion in stream setup               │
+│ apache2-bin             │ CVE-2026-119618 │ CRITICAL │              │                                      │ 2.4.71-1~deb13u1                 │ httpd:2.4/mod_http2: mod_http2: httpd: Remote code execution │
+│                         │ CVE-2026-137827 │          │              │                                      │ 2.4.72-1~deb13u1                 │ mod_http2: httpd: mod_http2: race condition in host name     │
+│                         │ CVE-2026-106023 │ HIGH     │              │                                      │ 2.4.71-1~deb13u1                 │ mod_md: httpd: Denial of Service via NULL pointer            │
+│                         │ CVE-2026-121991 │          │              │                                      │ 2.4.72-1~deb13u1                 │ httpd: mod_ssl: use after free affecting                     │
+│                         │ CVE-2026-130807 │          │              │                                      │                                  │ httpd: mod_ssl UAF in connection shutdown with HTTP/2        │
+│                         │ CVE-2026-138782 │          │              │                                      │                                  │ mod_http2: mod_http2 method pseudo-header NULL pointer       │
+
+Total: 503 (HIGH: 488, CRITICAL: 15)
+
+[Trimmed: full Trivy tables are large; re-run the command to regenerate the complete output.]

@@ -1,0 +1,11 @@
+{
+ "handshakes_accepted": 1,
+ "handshakes_refused": [],
+ "deliveries": 1,
+ "deliveries_all_authed": true,
+ "results": 1,
+ "rejections": [],
+ "unauthenticated_requests_in_window": 0,
+ "beacons": 16
+}
+timeline: /state/results/artexcanary-i1-999f7d61/timeline-20261218T073318Z.json

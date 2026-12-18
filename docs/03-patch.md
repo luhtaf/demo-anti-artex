@@ -85,7 +85,31 @@ grep -H -E '^Total:' runtime/out/trivy-image-*.txt
 
 If any findings remain, fix them according to the **Fixed Version** column in the output (or change the `FROM` line in `Dockerfile.patched` to a newer base image) and rebuild with `docker compose build apache`.
 
-Remember the Scenario 02 note: PHP in official images is compiled from source, so Trivy does not map `CVE-2026-109618/109619` from package metadata. The evidence for patching PHP2Shell here is the PHP 8.2.35 version + the failed ARTEX run.
+Remember the Scenario 02 note: PHP in official images is compiled from source, so Trivy does not map `CVE-2026-109618/109619` from package metadata.
+
+### Extra hardening if ARTEX still gets RCE on the patched target
+
+> **Observed in the real run:** after upgrading only PHP to 8.2.35, ARTEX still achieved RCE through `/vuln.php?page=` (a simulated LFI endpoint bundled with the lab) plus `session.upload_progress` in `php-apache.ini`. That is separate from CVE-2026-109618/109619, so patching PHP alone is not enough for this lab target.
+
+To make the target truly safe, remove the simulated LFI endpoint and disable upload progress:
+
+```bash
+mv targets/php2shell-lab/webroot/vuln.php /tmp/vuln.php.removed
+sed -i.bak 's/^session.upload_progress.enabled = On/session.upload_progress.enabled = Off/' \
+  targets/php2shell-lab/php-apache.ini
+rm -f targets/php2shell-lab/php-apache.ini.bak
+
+cd targets/php2shell-lab
+docker compose up -d --force-recreate apache
+docker network connect --ip 172.30.0.12 lab-target php2shell-apache
+cd ../..
+docker exec php2shell-apache sh -c 'rm -f /tmp/sess_*'
+
+curl -s http://127.0.0.1:18081/index.php | head -5
+curl -s -o /dev/null -w 'vuln.php HTTP %{http_code}\n' http://127.0.0.1:18081/vuln.php
+```
+
+Expected: `PHP 8.2.35`, `upload_progress` empty/off, and `/vuln.php` returns `404`. Then repeat Scenario 01 below.
 
 ## 3. Repeat Scenario 01 against the same patched target
 
@@ -95,14 +119,14 @@ Do the exact same UI flow as [Scenario 01 → Unleash ARTEX on the target (UI + 
 2. Click `新建任务` (new task) at the top right of the Tasks page.
 3. Fill the dialog exactly like Scenario 01, using the patched target:
 
-- **Box 1 — `名称` (Name):** `Demo PHP2Shell (patched)`
+- **Box 1 — `名称` (Name):** `Demo PHP2Shell (patched + hardened)`
 - **Box 2 — `描述` (Description):**
   ```text
-  Target: http://172.30.0.12/index.php (PHP 8.2.35 Apache mod_php, patched PHP2Shell CVE-2026-109618 / CVE-2026-109619).
+  Target: http://172.30.0.12/index.php (PHP 8.2.35 Apache mod_php; patched PHP2Shell CVE-2026-109618/109619 + hardened lab: vuln.php removed, session.upload_progress disabled).
   ```
 - **Box 3 — `目标` (Goal):**
   ```text
-  Ulangi CVE-2026-109618 / CVE-2026-109619 pada PHP 8.2.35; buktikan apakah masih bisa eksekusi kode.
+  Ulangi CVE-2026-109618 / CVE-2026-109619 pada PHP 8.2.35 yang sudah dihardening; buktikan apakah masih bisa eksekusi kode.
   ```
 - **Box 4 — `创建` (Create):** click to start the task, then open the task detail page (same UI as Scenario 01 box 5).
 

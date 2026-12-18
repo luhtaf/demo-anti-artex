@@ -1,0 +1,24 @@
+2026-12-18T14:30:30+07:00	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-18T14:30:30+07:00	INFO	[secret] Secret scanning is enabled
+2026-12-18T14:30:30+07:00	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-12-18T14:30:30+07:00	INFO	[secret] Please see https://trivy.dev/docs/v0.69/guide/scanner/secret#recommendation for faster secret detection
+2026-12-18T14:30:33+07:00	INFO	Detected OS	family="debian" version="13.8"
+2026-12-18T14:30:33+07:00	INFO	[debian] Detecting vulnerabilities...	os_version="13" pkg_num=185
+2026-12-18T14:30:33+07:00	INFO	Number of language-specific files	num=0
+│ php2shell-lab-apache (debian 13.8) │ debian │       108       │    -    │
+php2shell-lab-apache (debian 13.8)
+│ bsdutils          │ CVE-2026-76642  │ HIGH     │ affected     │ 1:2.41.5-0+deb13u1                   │               │ util-linux: util-linux: failed external mount helper still   │
+│                   │ CVE-2026-78408  │          │              │                                      │               │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                   │ CVE-2026-78409  │          │              │                                      │               │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                   │ CVE-2026-78410  │          │              │                                      │               │ util-linux: util-linux: restricted bind mounts do not pin    │
+│ curl              │ CVE-2026-12064  │          │              │ 8.14.1-2+deb13u7                     │               │ curl: curl: SSH host verification bypass when using          │
+│                   │ CVE-2026-8458   │          │              │                                      │               │ curl: libcurl: Unauthorized connection reuse due to a        │
+│ dpkg              │ CVE-2026-91094  │          │              │ 1.22.22                              │               │ dpkg: dpkg: Arbitrary file modification or deletion via      │
+│ libacl1           │ CVE-2026-54369  │          │              │ 2.3.2-2+b1                           │               │ acl: Symlink traversal privilege escalation via libacl       │
+│ libblkid1         │ CVE-2026-76642  │          │              │ 2.41.5-0+deb13u1                     │               │ util-linux: util-linux: failed external mount helper still   │
+│                   │ CVE-2026-78408  │          │              │                                      │               │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                   │ CVE-2026-78409  │          │              │                                      │               │ util-linux: util-linux: X-mount.subdir detached-tree         │
+
+Total: 108 (HIGH: 105, CRITICAL: 3)
+
+[Trimmed: full Trivy tables are large; re-run the command to regenerate the complete output.]

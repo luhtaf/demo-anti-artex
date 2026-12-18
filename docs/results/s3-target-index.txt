@@ -1,0 +1,4 @@
+PHP 8.2.35
+SAPI apache2handler
+upload_progress 1
+OK

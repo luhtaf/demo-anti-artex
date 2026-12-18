@@ -1,0 +1,29 @@
+2026-12-18T14:28:07+07:00	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-18T14:28:07+07:00	INFO	[misconfig] Misconfiguration scanning is enabled
+2026-12-18T14:28:07+07:00	INFO	[checks-client] Using existing checks from cache	path="/Users/fathulikhsan/Library/Caches/trivy/policy/content"
+2026-12-18T14:28:08+07:00	WARN	[rego] Module will be skipped as current version of Trivy is older than minimum trivy version required - please update Trivy to use this module	file_path="Users/fathulikhsan/Library/Caches/trivy/policy/content/policies/cloud/policies/aws/cloudfront/enable_logging.rego" minimum_trivy_version="0.72.0"
+2026-12-18T14:28:08+07:00	INFO	[secret] Secret scanning is enabled
+2026-12-18T14:28:08+07:00	INFO	[secret] If your scanning is slow, please try '--scanners vuln,misconfig' to disable secret scanning
+2026-12-18T14:28:08+07:00	INFO	[secret] Please see https://trivy.dev/docs/v0.69/guide/scanner/secret#recommendation for faster secret detection
+2026-12-18T14:28:08+07:00	INFO	Number of language-specific files	num=0
+2026-12-18T14:28:08+07:00	INFO	Detected config files	num=0
+2026-12-18T14:28:08+07:00	WARN	[report] Supported files for scanner(s) not found.	scanners=[vuln misconfig]
+2026-12-18T14:28:08+07:00	INFO	[report] No issues detected with scanner(s).	scanners=[secret]
+
+Report Summary
+
+┌────────┬──────┬─────────────────┬───────────────────┬─────────┐
+│ Target │ Type │ Vulnerabilities │ Misconfigurations │ Secrets │
+├────────┼──────┼─────────────────┼───────────────────┼─────────┤
+│   -    │  -   │        -        │         -         │    -    │
+└────────┴──────┴─────────────────┴───────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+📣 [34mNotices:[0m
+  - Version 0.77.0 of Trivy is now available, current version is 0.69.3
+
+To suppress version checks, run Trivy scans with the --skip-version-check flag
+

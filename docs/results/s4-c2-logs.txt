@@ -1,0 +1,5 @@
+c2-1  | key written; signature self-check True
+c2-1  | server state /state/c2/v2 ready; server DH public value stored in c2conf.json (S fp f1f13a31df6c3347)
+c2-1  | /state/out: loader 4379 B (=stager.py, embedded in lures), implant 6825 B (sha256 673f47e53e2ac614, pinned in the loader)
+c2-1  | implant.bin pushed (6825 B, sha256 673f47e53e2ac614)
+c2-1  | session server on :18080 (published as 172.30.1.10:18080); loader 4379 bytes

@@ -13,6 +13,7 @@ Five scenarios in one storyline: ARTEX gets in through an old CVE, inventory/sca
 - [Scenario 03: Manual Remediation](03-patch.md)
 - [Scenario 04: ARTEX → ArtexPot](04-trap.md)
 - [Scenario 05: ARTEX → NemesIIS + remediation challenge](05-nemesiis.md)
+- [Run results (executed 18 Dec 2026)](run-results.md)
 
 ## Prerequisites
 

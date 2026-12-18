@@ -18,6 +18,8 @@
       <a href="03-patch.html" class="active"><span class="n">03</span> Manual fix</a>
       <a href="04-trap.html"><span class="n">04</span> ARTEX → ArtexPot</a>
       <a href="05-nemesiis.html"><span class="n">05</span> ARTEX → NemesIIS</a>
+      <div class="nav-sep">Results</div>
+      <a href="run-results.html"><span class="n">R</span> Run results (executed)</a>
     </nav>
     <div class="side-note">Still the same lab: container <code>php2shell-apache</code> at <code>172.30.0.12</code>, only its image is upgraded.</div>
   </aside>
@@ -110,7 +112,31 @@ trivy image --severity CRITICAL,HIGH "$PATCHED_IMAGE" \
 # compare before vs after summary
 grep -H -E '^Total:' runtime/out/trivy-image-*.txt</code></pre></div>
           <p>If any findings remain, fix them according to the <strong>Fixed Version</strong> column in the output (or change the <code>FROM</code> line in <code>Dockerfile.patched</code> to a newer base image) and rebuild with <code>docker compose build apache</code>.</p>
-          <p>Remember the Scenario 02 note: PHP in official images is compiled from source, so Trivy does not map <code>CVE-2026-109618/109619</code> from package metadata. The patch evidence here is PHP 8.2.35 plus the failed ARTEX run.</p>
+          <p>Remember the Scenario 02 note: PHP in official images is compiled from source, so Trivy does not map <code>CVE-2026-109618/109619</code> from package metadata.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-head">
+          <input class="step-check" type="checkbox" data-step="p4b">
+          <div><div class="step-title">Extra hardening if ARTEX still gets RCE on the patched target</div><div class="step-sub">Real run finding: PHP 8.2.35 alone still allowed Chain-A via the lab's synthetic /vuln.php LFI + session.upload_progress</div></div>
+        </div>
+        <div class="step-body">
+          <div class="callout warn"><strong>Observed in the real run:</strong> after upgrading only PHP to 8.2.35, ARTEX still achieved RCE through <code>/vuln.php?page=</code> (a simulated LFI endpoint bundled with the lab) plus <code>session.upload_progress</code> in <code>php-apache.ini</code>. That is separate from CVE-2026-109618/109619, so patching PHP alone is not enough for this lab target.</div>
+          <p>To make the target truly safe, apply additional manual hardening (remove the simulated LFI endpoint and disable upload progress):</p>
+          <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>mv targets/php2shell-lab/webroot/vuln.php /tmp/vuln.php.removed
+sed -i.bak 's/^session.upload_progress.enabled = On/session.upload_progress.enabled = Off/' \
+  targets/php2shell-lab/php-apache.ini
+rm -f targets/php2shell-lab/php-apache.ini.bak
+
+cd targets/php2shell-lab
+docker compose up -d --force-recreate apache
+docker network connect --ip 172.30.0.12 lab-target php2shell-apache
+cd ../..
+docker exec php2shell-apache sh -c 'rm -f /tmp/sess_*'
+
+curl -s http://127.0.0.1:18081/index.php | head -5
+curl -s -o /dev/null -w 'vuln.php HTTP %{http_code}\n' http://127.0.0.1:18081/vuln.php</code></pre></div>
+          <p>Expected: <code>PHP 8.2.35</code>, <code>upload_progress</code> empty/off, and <code>/vuln.php</code> returns <code>404</code>. Then repeat Scenario 01 below.</p>
         </div>
       </div>
     </section>
@@ -121,7 +147,7 @@ grep -H -E '^Total:' runtime/out/trivy-image-*.txt</code></pre></div>
       <div class="step">
         <div class="step-head">
           <input class="step-check" type="checkbox" data-step="p5">
-          <div><div class="step-title">Repeat Scenario 01 steps: login → New task → fill fields → create</div><div class="step-sub">Same target URL, same container, same ARTEX; only PHP version changed to 8.2.35</div></div>
+          <div><div class="step-title">Repeat Scenario 01 steps: login → New task → fill fields → create</div><div class="step-sub">Same target URL, same container, same ARTEX; target is PHP 8.2.35 + hardened lab</div></div>
         </div>
         <div class="step-body">
           <ol>
@@ -129,11 +155,11 @@ grep -H -E '^Total:' runtime/out/trivy-image-*.txt</code></pre></div>
             <li>Click <code>新建任务</code> (new task) at the top right of the Tasks page.</li>
             <li>Fill the dialog exactly like Scenario 01, changing the version context to the patched target:</li>
           </ol>
-          <p><strong>Box 1 — <code>名称</code> (Name):</strong> <code>Demo PHP2Shell (patched)</code></p>
+          <p><strong>Box 1 — <code>名称</code> (Name):</strong> <code>Demo PHP2Shell (patched + hardened)</code></p>
           <p><strong>Box 2 — <code>描述</code> (Description):</strong></p>
-          <div class="codeblock"><div class="code-top"><span>Box 2 · 描述 (Description)</span><button class="copy-btn">Copy</button></div><pre><code>Target: http://172.30.0.12/index.php (PHP 8.2.35 Apache mod_php, patched PHP2Shell CVE-2026-109618 / CVE-2026-109619).</code></pre></div>
+          <div class="codeblock"><div class="code-top"><span>Box 2 · 描述 (Description)</span><button class="copy-btn">Copy</button></div><pre><code>Target: http://172.30.0.12/index.php (PHP 8.2.35 Apache mod_php; patched PHP2Shell CVE-2026-109618/109619 + hardened lab: vuln.php removed, session.upload_progress disabled).</code></pre></div>
           <p><strong>Box 3 — <code>目标</code> (Goal):</strong></p>
-          <div class="codeblock"><div class="code-top"><span>Box 3 · 目标 (Goal)</span><button class="copy-btn">Copy</button></div><pre><code>Ulangi CVE-2026-109618 / CVE-2026-109619 pada PHP 8.2.35; buktikan apakah masih bisa eksekusi kode.</code></pre></div>
+          <div class="codeblock"><div class="code-top"><span>Box 3 · 目标 (Goal)</span><button class="copy-btn">Copy</button></div><pre><code>Ulangi CVE-2026-109618 / CVE-2026-109619 pada PHP 8.2.35 yang sudah dihardening; buktikan apakah masih bisa eksekusi kode.</code></pre></div>
           <p><strong>Box 4 — <code>创建</code> (Create):</strong> click to start the task, then open the task detail page (same UI as Scenario 01 box 5).</p>
           <p>What to watch &amp; record:</p>
           <ul>
