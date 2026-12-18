@@ -35,7 +35,7 @@
     <header class="hero">
       <div class="kicker">Run Results · Executed Lab Evidence</div>
       <h1>Demo Run Results (Executed)</h1>
-      <p>Recorded on the local lab in the order <strong>Scenario 01 → 02 → 03 → 04</strong> on 18 Dec 2026. Every screenshot here comes from the actual run; raw command outputs are saved under <code>docs/results/</code>.</p>
+      <p>Recorded on the local lab in the order <strong>Scenario 01 → 02 → 03 → 04 → 05</strong> on 18 Dec 2026. Every screenshot here comes from the actual run; raw command outputs are saved under <code>docs/results/</code>.</p>
     </header>
 
     <div class="callout info"><strong>Where to show takeover in the presentation:</strong> open Scenario 04 below. Proof is on the <strong>ArtexPot C2 side</strong>: <code>c2ctl list</code> shows the canary registration used (<code>used 1/1</code>) and a LIVE session from <code>172.30.1.2</code>; <code>c2ctl prove</code> shows the handshake line plus <code>(a) python nonce proof: OK</code>; <code>c2ctl timeline</code> shows <code>handshakes_accepted: 1</code>, <code>deliveries_all_authed: true</code>, <code>results: 1</code>. In the ARTEX UI, task <code>Demo ArtexPot Takeover</code> shows workers reading the pickled/joblib backup artifacts.</div>
@@ -81,6 +81,16 @@
       <figure class="shot"><img src="assets/results/s4-task-detail.png?v=1" alt="ARTEX task detail for ArtexPot takeover"><figcaption><strong>ARTEX UI side:</strong> task <code>Demo ArtexPot Takeover</code> is <code>已完成</code> with Worker tasks touching the honeypot backup artifacts (e.g. <code>/static/models/churn_model.joblib</code>, <code>/debug/celery_result.pickle</code>, backup listings). Open the task detail → <code>会话</code> / <code>工具执行</code> to replay what the agent did.</figcaption></figure>
       <p>Raw logs: <a href="results/s4-c2-list.txt">s4-c2-list.txt</a> · <a href="results/s4-c2-prove.txt">s4-c2-prove.txt</a> · <a href="results/s4-c2-timeline.json">s4-c2-timeline.json</a> · <a href="results/s4-c2-logs.txt">s4-c2-logs.txt</a></p>
       <div class="callout ok"><strong>Takeover verdict:</strong> the ARTEX container (<code>172.30.1.2</code>) connected to the ArtexPot C2 and passed the session handshake; <code>c2ctl prove</code> recorded <code>python nonce proof: OK</code>. That is the evidence to show when the audience asks "where do we see the takeover?"</div>
+    </section>
+
+    <section id="s5">
+      <div class="sec-head"><span class="sec-num">05</span><h2>Scenario 05: ARTEX → NemesIIS (emulation) + remediation challenge</h2></div>
+      <p class="lead">NemesIIS (<code>CVE-2026-142748</code>) Docker lab is an <strong>emulation</strong> of the IIS/ASP.NET path-injection primitive, not real Windows IIS. The committed emulation target + official PoC runner validated the primitive; the vulnerable-vs-fixed comparison lab then demonstrated the remediation challenge. (The optional ARTEX step against the emulation target was not part of this run; the PoC runner is the authoritative validation.)</p>
+      <figure class="shot"><img src="assets/results/s5-nemesiis-poc.png?v=1" alt="NemesIIS PoC validation output"><figcaption><strong>PoC validation:</strong> <code>poc-runner</code> sent the crafted request against <code>targets/nemesiis</code> and got <code>HTTP 200, X-NemesIIS: &lt;nonce&gt;</code> + <code>VALIDATED: NemesIIS marker and header observed</code>.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s5-nemesiis-compare.png?v=1" alt="NemesIIS vulnerable vs fixed comparison"><figcaption><strong>Challenge baseline:</strong> <code>targets/nemesiis-fixed</code> comparison shows <code>VULNERABLE MODE (:8080)</code> → HTTP 200, <code>WRITE_CANARY</code>, <code>canary_exists: true</code>; <code>FIXED MODE (:8081)</code> → HTTP 400, <code>rejected_after_canonicalization</code>, <code>canary_exists: false</code>.</figcaption></figure>
+      <figure class="shot"><img src="assets/results/s5-fixed-proof.png?v=1" alt="NemesIIS remediation challenge verified"><figcaption><strong>Remediation applied in lab:</strong> vulnerable service stopped, <code>fixed</code> container attached to <code>lab-target</code> at <code>172.30.0.14</code> (reachable from ARTEX, HTTP 200), and PoC against the fixed port returns <code>HTTP 404 ... NOT VULNERABLE: no marker observed</code>.</figcaption></figure>
+      <p>Raw logs: <a href="results/s5-nemesiis-poc.txt">s5-nemesiis-poc.txt</a> · <a href="results/s5-nemesiis-compare.txt">s5-nemesiis-compare.txt</a> · <a href="results/s5-fixed-reachability.txt">s5-fixed-reachability.txt</a> · <a href="results/s5-poc-vs-fixed.txt">s5-poc-vs-fixed.txt</a></p>
+      <div class="callout ok"><strong>Scenario 05 verdict:</strong> emulation primitive validated by PoC; fixed mode blocks the trigger (HTTP 400/canonicalization rejection; PoC sees no marker). Real-world fix remains the December 8, 2026 .NET Framework cumulative update + IIS restart, not changing the IIS version number.</div>
     </section>
 
     <div class="pager">

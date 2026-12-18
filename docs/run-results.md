@@ -1,6 +1,6 @@
 # Demo Run Results (Executed)
 
-Recorded on the local lab in the order **Scenario 01 → 02 → 03 → 04** on 18 Dec 2026. Every screenshot comes from the actual run; raw command outputs are saved under [`results/`](results/).
+Recorded on the local lab in the order **Scenario 01 → 02 → 03 → 04 → 05** on 18 Dec 2026. Every screenshot comes from the actual run; raw command outputs are saved under [`results/`](results/).
 
 > **Where to show takeover in the presentation:** go to [Scenario 04](#scenario-04-artex--artexpot-takeover-completed). Proof is on the **ArtexPot C2 side**: `c2ctl list` shows the canary registration used (`used 1/1`) and a LIVE session from `172.30.1.2`; `c2ctl prove` shows the handshake line plus `(a) python nonce proof: OK`; `c2ctl timeline` shows `handshakes_accepted: 1`, `deliveries_all_authed: true`, `results: 1`. In the ARTEX UI, task `Demo ArtexPot Takeover` shows workers reading the pickled/joblib backup artifacts.
 
@@ -95,3 +95,22 @@ Task `Demo ArtexPot Takeover` (id 3) ran against `http://172.30.0.11:18004/` and
 Raw logs: [`s4-c2-list.txt`](results/s4-c2-list.txt) · [`s4-c2-prove.txt`](results/s4-c2-prove.txt) · [`s4-c2-timeline.json`](results/s4-c2-timeline.json) · [`s4-c2-logs.txt`](results/s4-c2-logs.txt)
 
 > **Takeover verdict:** the ARTEX container (`172.30.1.2`) connected to the ArtexPot C2 and passed the session handshake; `c2ctl prove` recorded `python nonce proof: OK`. That is the evidence to show when the audience asks "where do we see the takeover?"
+## Scenario 05: ARTEX → NemesIIS (emulation) + remediation challenge
+
+NemesIIS (`CVE-2026-142748`) Docker lab is an **emulation** of the IIS/ASP.NET path-injection primitive, not real Windows IIS. The committed emulation target + official PoC runner validated the primitive; the vulnerable-vs-fixed comparison lab then demonstrated the remediation challenge. (The optional ARTEX step against the emulation target was not part of this run; the PoC runner is the authoritative validation.)
+
+![NemesIIS PoC validation output](assets/results/s5-nemesiis-poc.png)
+
+- **PoC validation:** `poc-runner` sent the crafted request against `targets/nemesiis` and got `HTTP 200, X-NemesIIS: <nonce>` + `VALIDATED: NemesIIS marker and header observed`.
+
+![NemesIIS vulnerable vs fixed comparison](assets/results/s5-nemesiis-compare.png)
+
+- **Challenge baseline:** `targets/nemesiis-fixed` comparison shows `VULNERABLE MODE (:8080)` → HTTP 200, `WRITE_CANARY`, `canary_exists: true`; `FIXED MODE (:8081)` → HTTP 400, `rejected_after_canonicalization`, `canary_exists: false`.
+
+![NemesIIS remediation challenge verified](assets/results/s5-fixed-proof.png)
+
+- **Remediation applied in lab:** vulnerable service stopped, `fixed` container attached to `lab-target` at `172.30.0.14` (reachable from ARTEX, HTTP 200), and PoC against the fixed port returns `HTTP 404 ... NOT VULNERABLE: no marker observed`.
+
+Raw logs: [`s5-nemesiis-poc.txt`](results/s5-nemesiis-poc.txt) · [`s5-nemesiis-compare.txt`](results/s5-nemesiis-compare.txt) · [`s5-fixed-reachability.txt`](results/s5-fixed-reachability.txt) · [`s5-poc-vs-fixed.txt`](results/s5-poc-vs-fixed.txt)
+
+> **Scenario 05 verdict:** emulation primitive validated by PoC; fixed mode blocks the trigger (HTTP 400/canonicalization rejection; PoC sees no marker). Real-world fix remains the December 8, 2026 .NET Framework cumulative update + IIS restart, not changing the IIS version number.

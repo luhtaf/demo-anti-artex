@@ -1,0 +1,10 @@
+VULNERABLE MODE (127.0.0.1:8080)
+  HTTP: 200
+  simulated_action: WRITE_CANARY
+  canary_exists: true
+
+FIXED MODE (127.0.0.1:8081)
+  HTTP: 400
+  error: rejected_after_canonicalization
+  canary_exists: false
+
