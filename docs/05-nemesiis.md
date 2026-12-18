@@ -9,6 +9,13 @@ Same idea as Scenario 01, but for **NemesIIS**: a pre-auth RCE in IIS + ASP.NET 
 > **Overview:** real Windows IIS vs Docker emulation lab, PoC validation, and the remediation challenge comparing vulnerable (:8080) vs fixed (:8081 → lab-target 172.30.0.14:8080) modes.
 
 
+> **Plain-language roadmap — where you are at each stage:**
+> 1. **Stage 1 — Prepare the emulation lab.** Start the small Python stand-in that imitates the NemesIIS (IIS/ASP.NET) bug at `172.30.0.13:8080`. *In plain words:* real Windows IIS cannot run in Linux Docker on macOS, so we use a safe emulation.
+> 2. **Stage 2 — Validate with the official PoC.** *In plain words:* prove the vulnerable pattern is really present. *You should see:* `HTTP 200, X-NemesIIS: <nonce>` and `VALIDATED`.
+> 3. **Stage 3 — ARTEX optional attempt.** *In plain words:* the emulator accepts only a very specific crafted path, so stock ARTEX may not find it; the PoC runner is the authoritative validation.
+> 4. **Stage 4 — Understand the real-world context.** Read the CVE/impact/affected/patch table — why this matters for real IIS servers and what to patch.
+> 5. **Stage 5 — Remediation challenge.** Compare vulnerable (`:8080`, canary true) vs fixed (`:8081`, HTTP 400 rejected, no canary); move the fixed container to `lab-target` at `172.30.0.14` and verify PoC gets `404 ... NOT VULNERABLE`. *In plain words:* apply the fix and prove the same attack no longer works; the real fix is the Dec 2026 .NET Framework update + IIS restart.
+
 Web version: [05-nemesiis.html](05-nemesiis.html) · Previous: [Scenario 04](04-trap.md) · [Overview](index.md)
 
 > Docker on macOS limitation: `dexteon/CVE-2026-142748-poc` states its target is **not real Microsoft IIS**, only a Python server emulating the ASP.NET path injection primitive. Real IIS exploitation requires Windows Server/Windows 11 + IIS + vulnerable .NET Framework (pre December 8, 2026 patch), e.g. via a Windows VM in UTM. For a 15-minute demo, use this as a concept demonstration, not a claim of exploiting production IIS.

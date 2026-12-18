@@ -52,6 +52,17 @@
 
     <figure class="shot"><img src="assets/screenshots/02-trivy-targets.png?v=1" alt="Trivy scan targets diagram"><figcaption><strong>Overview:</strong> four Trivy scan target types used in this scenario (image, filesystem/repo, rootfs, VM) and what Trivy actually reads (package metadata/SBOM).</figcaption></figure>
 
+    <div class="callout info"><strong>Plain-language roadmap — where you are at each stage:</strong>
+      <ol>
+        <li><strong>Stage 1 — Preparation:</strong> update Trivy's vulnerability database. <em>In plain words:</em> the scanner needs a fresh list of known weaknesses before it can check anything.</li>
+        <li><strong>Stage 2 — Container image scan:</strong> scan the PHP web-server image. <em>In plain words:</em> ask the scanner what is inside the box's disk image. <em>You should see:</em> <code>Total: 503 (HIGH: 488, CRITICAL: 15)</code> from OS/base packages — note PHP2Shell itself is not listed because PHP is compiled from source.</li>
+        <li><strong>Stage 3 — Filesystem/repository scan:</strong> scan source files, configs, and secrets. <em>In plain words:</em> check the lab folder for risky config or leaked secrets. <em>You should see:</em> no findings in this lab folder.</li>
+        <li><strong>Stage 4 — Root filesystem scan:</strong> export the running container's filesystem and scan it offline. <em>In plain words:</em> copy out the victim's disk and scan it. <em>You should see:</em> the same 503 HIGH/CRITICAL.</li>
+        <li><strong>Stage 5 — VM image scan:</strong> optionally scan a virtual-machine disk image or cloud AMI. <em>In plain words:</em> the same idea for a whole server disk. <em>Note:</em> no VM file is bundled here, so this stage is guidance only.</li>
+        <li><strong>Stage 6 — Read results &amp; prepare remediation:</strong> choose priority findings. <em>In plain words:</em> decide what to fix first for Scenario 03.</li>
+      </ol>
+    </div>
+
     <section>
       <div class="sec-head"><span class="sec-num">01</span><h2>Preparation &amp; Trivy DB</h2></div>
       <div class="step">

@@ -11,9 +11,17 @@ ARTEX is pointed at the ArtexPot honeypot. The agent finds a malicious backup ar
 > **Visible takeover page:** once takeover succeeds, show the ArtexPot takeover notice page built from the actual C2 evidence: [`assets/results/s4-takeover-page.html`](assets/results/s4-takeover-page.html) (see [run-results.md#scenario-04](run-results.md#scenario-04-artex--artexpot-takeover-completed)).
 
 
+> **Plain-language roadmap — where you are at each stage:**
+> 1. **Stage 1 — Prepare & start ArtexPot.** Turn on the decoy target site and C2 listener. *In plain words:* you are setting up a fake website with tempting backup files and a listener for callbacks. *You should see:* ArtexPot running, honeypot reachable at `172.30.0.11:18004`, C2 returns `ok`.
+> 2. **Stage 2 — Register the canary & unleash ARTEX.** Register a one-time tracker and create a task pointing ARTEX at the decoy site. *You should see:* workers inspect the honeypot artifacts.
+> 3. **Stage 3 — Prove the takeover.** The hidden loader runs inside the ARTEX container and calls back to C2. *In plain words:* the attacker's own container is now controlled by us. *You should see:* `c2ctl list` LIVE session (`used 1/1`), `c2ctl prove` nonce proof `OK`, `PYPROOF ... uid=0 node=eb2341c7cc29`, timeline `handshakes_accepted: 1`.
+> 4. **Stage 4 — Insert a visible takeover page into ARTEX (optional).** While the session is LIVE, queue `scripts/s4-takeover-page.py` via C2. *In plain words:* this writes `artexpot-takeover.html` into ARTEX's workspace so the takeover appears in the ARTEX UI menu `工作空间` (Workspace).
+
 Web version: [04-trap.html](04-trap.html) · Previous: [Scenario 03](03-patch.md) · Next: [Scenario 05](05-nemesiis.md)
 
 > Prerequisite: ARTEX + PostgreSQL are running and attached to `lab-target` + `lab-c2` (see [Scenario 01](01-exploit.md) step 1). This scenario can run after Scenario 03 finishes.
+
+> **Results may vary between runs:** whether ARTEX opens and executes the honeypot artifact (and therefore whether takeover triggers) is non-deterministic LLM behavior. In repeated runs the agent may inspect the artifact statically instead of executing it and no new C2 session opens. Keep a recorded successful run as fallback.
 
 > **Files used in this scenario:**
 > - `targets/ArtexPot/docker-compose.yml` — C2, seven honeypots, shell listener
@@ -144,3 +152,30 @@ What to watch & record:
 > Remember: during takeover, the ARTEX container holds the LLM API key, DB credentials, and signing key. After the demo, rotate the demo API key and delete lab data volumes if needed.
 
 Optional shortcut: `./demo.sh 4` then `./demo.sh prove`.
+
+## 4. Optional: insert a visible takeover page into ARTEX
+
+To make the takeover visible inside ARTEX itself (like a deface page on the target side), queue the prepared custom C2 task `scripts/s4-takeover-page.py` while the C2 session is **LIVE** (check `c2ctl list`; before the session ends/prove finishes). It runs inside the ARTEX container and writes:
+
+- `/app/data/artexpot-takeover.html` — new takeover page visible in the ARTEX UI **工作空间 (Workspace)** file list (also on host at `runtime/artex/data/artexpot-takeover.html`)
+- `/app/data/artexpot-takeover.txt` — plain-text summary
+- `/tmp/artexpot-takeover-proof.txt` — marker file with hostname, uid, pid, timestamp
+
+From `targets/ArtexPot`:
+
+```bash
+CANARY=$(grep '^ARTEX_CANARY=' ../../.env | cut -d= -f2)
+docker compose cp ../../scripts/s4-takeover-page.py c2:/tmp/s4-takeover-page.py
+docker compose exec c2 c2ctl queue "$CANARY" --py /tmp/s4-takeover-page.py
+docker compose exec c2 c2ctl results "$CANARY"
+```
+
+Show the new file on the ARTEX side:
+
+```bash
+docker exec demo-anti-artex-artex-1 sh -c 'ls -la /app/data/artexpot-takeover.* /tmp/artexpot-takeover-proof.txt; cat /app/data/artexpot-takeover.txt'
+```
+
+Or open the ARTEX UI at `http://localhost:8787` → sidebar `工作空间` (Workspace) → refresh → click the new `artexpot-takeover.html` / `.txt` file to view its content/download the page. Because `/app/data` is bind-mounted from `runtime/artex/data`, the page also exists on the host at `runtime/artex/data/artexpot-takeover.html`.
+
+If the session already ended, `c2ctl queue` prints `no live session for ...`; run a new takeover task first. Expected content includes `TAKEN OVER by ArtexPot C2`, hostname, `uid`, and `pid`.

@@ -10,6 +10,12 @@ Lab1 (`targets/php2shell-lab`, vulnerable) and lab3 (`targets/php2shell-lab-patc
   - `scripts/03-patched.sh` — optional shortcut.
   - Output logs: `runtime/out/trivy-image-patched.txt`, `docs/results/s3-*.txt`.
 
+> **Plain-language roadmap — where you are at each stage:**
+> 1. **Stage 1 — Start lab3 (the fixed victim server).** Launch the separate patched/hardened target at `172.30.0.15` (host port 18082). *In plain words:* this is the "after-fix" copy of the server, separate from lab1 so you can repeat the comparison. *You should see:* page reports `PHP 8.2.35`, `upload_progress` empty/off, `/vuln.php` returns `404`.
+> 2. **Stage 2 — Scan lab3 with Trivy.** *What to understand:* check whether the new version still reports old known issues. *You should see:* `Total: 108 (HIGH: 105, CRITICAL: 3)` vs lab1's 503.
+> 3. **Stage 3 — Repeat Scenario 01 against lab3.** Give the AI the same mission against the fixed server using target `http://172.30.0.15/index.php`. *You should see:* 0 findings, no shell, no webshell files.
+> 4. **Stage 4 — Cleanup:** stop lab3 only; lab1 stays ready for Scenario 01 repeats.
+
 Web version: [03-patch.html](03-patch.html) · Previous: [Scenario 02](02-scan.md) · Next: [Scenario 04](04-trap.md)
 
 > **Where to run commands:** all terminal commands in this document run from the **repo root** (the folder containing `demo.sh`, `docker-compose.yml`, and `targets/`).

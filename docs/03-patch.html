@@ -49,6 +49,15 @@
       </ul>
     </div>
 
+    <div class="callout info"><strong>Plain-language roadmap — where you are at each stage:</strong>
+      <ol>
+        <li><strong>Stage 1 — Start lab3 (the fixed victim server).</strong> Launch the separate patched/hardened target at <code>172.30.0.15</code> (host port 18082). <em>In plain words:</em> this is the "after-fix" copy of the server, kept separate from lab1 so you can repeat the comparison. <em>You should see:</em> page reports <code>PHP 8.2.35</code>, <code>upload_progress</code> empty/off, and <code>/vuln.php</code> returns <code>404</code>.</li>
+        <li><strong>Stage 2 — Scan lab3 with Trivy.</strong> Scan the patched image. <em>In plain words:</em> check whether the new version still reports old known issues. <em>You should see:</em> <code>Total: 108 (HIGH: 105, CRITICAL: 3)</code> vs lab1's 503, plus the note that PHP's own CVE is invisible to package scanning.</li>
+        <li><strong>Stage 3 — Repeat Scenario 01 against lab3.</strong> Run the same ARTEX task but with target <code>http://172.30.0.15/index.php</code>. <em>In plain words:</em> give the AI the same mission against the fixed server and see whether it can still break in. <em>You should see:</em> 0 findings, no shell, no webshell files.</li>
+        <li><strong>Stage 4 — Cleanup:</strong> stop lab3 only; lab1 stays ready for Scenario 01 repeats.</li>
+      </ol>
+    </div>
+
     <section>
       <div class="sec-head"><span class="sec-num">01</span><h2>Start lab3 (patched + hardened target)</h2></div>
       <div class="step">

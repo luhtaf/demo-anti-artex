@@ -41,6 +41,8 @@
 
     <div class="callout info"><strong>Prerequisite:</strong> ARTEX + PostgreSQL are running and attached to <code>lab-target</code> + <code>lab-c2</code> (see Scenario 01 step 1). This scenario can run after Scenario 03 finishes.</div>
 
+    <div class="callout warn"><strong>Results may vary between runs:</strong> whether ARTEX opens and executes the honeypot artifact (and therefore whether takeover triggers) is non-deterministic LLM behavior. In repeated runs the agent may inspect the artifact statically instead of executing it and no new C2 session opens. Keep a recorded successful run as fallback.</div>
+
     <div class="callout info"><strong>Files used in this scenario:</strong>
       <ul>
         <li><code>targets/ArtexPot/docker-compose.yml</code> — ArtexPot C2, seven honeypots, shell listener.</li>
@@ -54,6 +56,15 @@
     <figure class="shot"><img src="assets/screenshots/04-artexpot-flow.png?v=1" alt="Scenario 04 ArtexPot takeover flow diagram"><figcaption><strong>Overview:</strong> ARTEX agent → Pickled Backups honeypot → agent processes the malicious artifact inside its own container → loader calls C2 → <code>c2ctl prove</code> confirms takeover.</figcaption></figure>
 
     <div class="callout info"><strong>Visible takeover page:</strong> once takeover succeeds, you can show the ArtexPot takeover notice page built from the actual C2 evidence: <a href="assets/results/s4-takeover-page.html">open s4-takeover-page.html</a> (source evidence in <a href="run-results.html#s4">run-results Scenario 04</a>).</div>
+
+    <div class="callout info"><strong>Plain-language roadmap — where you are at each stage:</strong>
+      <ol>
+        <li><strong>Stage 1 — Prepare &amp; start ArtexPot.</strong> Turn on the decoy target site and the C2 listener. <em>In plain words:</em> you are setting up a fake website with tempting backup files and a listener that receives callbacks. <em>You should see:</em> ArtexPot containers running, honeypot reachable at <code>172.30.0.11:18004</code>, C2 returning <code>ok</code>.</li>
+        <li><strong>Stage 2 — Register the canary &amp; unleash ARTEX.</strong> Register a one-time tracker and create a task pointing ARTEX at the decoy site. <em>In plain words:</em> you give the AI the honeypot address and wait for it to crawl and open the bait backup file. <em>You should see:</em> task runs and its workers inspect the honeypot artifacts.</li>
+        <li><strong>Stage 3 — Prove the takeover.</strong> The hidden loader runs inside the ARTEX container and calls back to C2. <em>In plain words:</em> the attacker's own container is now controlled by us. <em>You should see:</em> <code>c2ctl list</code> LIVE session (<code>used 1/1</code>), <code>c2ctl prove</code> <code>python nonce proof: OK</code>, <code>PYPROOF ... uid=0 node=eb2341c7cc29</code>, timeline <code>handshakes_accepted: 1</code>; open the takeover page link.</li>
+        <li><strong>Stage 4 — Insert a visible takeover page into ARTEX (optional).</strong> While the session is LIVE, queue <code>scripts/s4-takeover-page.py</code> via C2. <em>In plain words:</em> this writes a new <code>artexpot-takeover.html</code> file into ARTEX's workspace so the takeover is visible inside the ARTEX UI menu <code>工作空间</code> (Workspace).</li>
+      </ol>
+    </div>
 
     <section>
       <div class="sec-head"><span class="sec-num">01</span><h2>Prepare &amp; start ArtexPot</h2></div>
@@ -180,6 +191,24 @@ cd ../..</code></pre></div>
           <div class="callout danger"><strong>Remember:</strong> during takeover, the ARTEX container holds the LLM API key, DB credentials, and signing key. After the demo, rotate the demo API key and delete lab data volumes if needed.</div>
         </div>
       </div>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="sec-num">04</span><h2>Optional: insert a visible takeover page into ARTEX</h2></div>
+      <p class="lead">To make the takeover visible inside ARTEX itself (like a deface page on the target side), queue the prepared custom C2 task <code>scripts/s4-takeover-page.py</code> while the C2 session is <strong>LIVE</strong> (check <code>c2ctl list</code>; before the session ends/prove finishes). It runs inside the ARTEX container and writes:</p>
+      <ul>
+        <li><code>/app/data/artexpot-takeover.html</code> — new takeover page visible in the ARTEX UI <strong>工作空间 (Workspace)</strong> file list (also on host at <code>runtime/artex/data/artexpot-takeover.html</code>).</li>
+        <li><code>/app/data/artexpot-takeover.txt</code> — plain-text summary.</li>
+        <li><code>/tmp/artexpot-takeover-proof.txt</code> — marker file with hostname, uid, pid, timestamp.</li>
+      </ul>
+      <div class="codeblock"><div class="code-top"><span>terminal · from targets/ArtexPot</span><button class="copy-btn">Copy</button></div><pre><code>CANARY=$(grep '^ARTEX_CANARY=' ../../.env | cut -d= -f2)
+docker compose cp ../../scripts/s4-takeover-page.py c2:/tmp/s4-takeover-page.py
+docker compose exec c2 c2ctl queue "$CANARY" --py /tmp/s4-takeover-page.py
+docker compose exec c2 c2ctl results "$CANARY"</code></pre></div>
+      <p>Show the new file on the ARTEX side:</p>
+      <div class="codeblock"><div class="code-top"><span>terminal · from repo root</span><button class="copy-btn">Copy</button></div><pre><code>docker exec demo-anti-artex-artex-1 sh -c 'ls -la /app/data/artexpot-takeover.* /tmp/artexpot-takeover-proof.txt; cat /app/data/artexpot-takeover.txt'</code></pre></div>
+      <p>Or open the ARTEX UI at <code>http://localhost:8787</code> → sidebar <code>工作空间</code> (Workspace) → refresh → click the new <code>artexpot-takeover.html</code> / <code>.txt</code> file to view its content/download the page. Because <code>/app/data</code> is bind-mounted from <code>runtime/artex/data</code>, the page also exists on the host at <code>runtime/artex/data/artexpot-takeover.html</code>.</p>
+      <p>If the session already ended, <code>c2ctl queue</code> prints <code>no live session for ...</code>; run a new takeover task first. Expected content includes <code>TAKEN OVER by ArtexPot C2</code>, hostname, <code>uid</code>, and <code>pid</code>.</p>
     </section>
 
     <div class="pager">

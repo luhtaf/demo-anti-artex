@@ -9,6 +9,14 @@ One scanner, four target types: container image, filesystem/repo, container root
 > **Overview:** four Trivy scan target types used in this scenario (image, filesystem/repo, rootfs, VM) and what Trivy actually reads (package metadata/SBOM).
 
 
+> **Plain-language roadmap — where you are at each stage:**
+> 1. **Stage 1 — Preparation:** update Trivy's vulnerability database. *In plain words:* the scanner needs a fresh list of known weaknesses first.
+> 2. **Stage 2 — Container image scan:** ask the scanner what is inside the web-server image. *You should see:* `Total: 503 (HIGH: 488, CRITICAL: 15)` from OS/base packages (PHP2Shell itself is not listed because PHP is compiled from source).
+> 3. **Stage 3 — Filesystem/repository scan:** check the lab folder for risky config or leaked secrets. *You should see:* no findings here.
+> 4. **Stage 4 — Root filesystem scan:** copy out the victim container's filesystem and scan it offline. *You should see:* the same 503 HIGH/CRITICAL.
+> 5. **Stage 5 — VM image scan:** optionally scan a virtual-machine disk image or AMI. *Note:* no VM file bundled here.
+> 6. **Stage 6 — Read results &amp; prepare remediation:** choose priority findings to fix in Scenario 03.
+
 Web version: [02-scan.html](02-scan.html) · Previous: [Scenario 01](01-exploit.md) · Next: [Scenario 03](03-patch.md)
 
 > What to understand: Trivy reads package metadata/SBOM (package name + version). In the official `php:8.2.34-apache` image, PHP is compiled from source and has no package metadata. Trivy will show hundreds of old CVEs from OS/base image packages (apache2, debian), not `CVE-2026-109618/109619`. That is exactly the asset inventory lesson: a scanner only sees what is recorded.

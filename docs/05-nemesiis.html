@@ -53,6 +53,16 @@
 
     <figure class="shot"><img src="assets/screenshots/05-nemesiis-flow.png?v=1" alt="Scenario 05 NemesIIS emulation and remediation flow diagram"><figcaption><strong>Overview:</strong> real Windows IIS vs Docker emulation lab, PoC validation, and the remediation challenge comparing vulnerable (:8080) vs fixed (:8081 → lab-target 172.30.0.14:8080) modes.</figcaption></figure>
 
+    <div class="callout info"><strong>Plain-language roadmap — where you are at each stage:</strong>
+      <ol>
+        <li><strong>Stage 1 — Prepare the emulation lab.</strong> Start the small Python stand-in that imitates the NemesIIS (IIS/ASP.NET) bug, reachable at <code>172.30.0.13:8080</code>. <em>In plain words:</em> real Windows IIS cannot run in Linux Docker on macOS, so we use a safe emulation. <em>You should see:</em> the target container is running on its internal network.</li>
+        <li><strong>Stage 2 — Validate with the official PoC.</strong> Run the <code>poc-runner</code> against the emulation. <em>In plain words:</em> prove the vulnerable pattern is really present. <em>You should see:</em> <code>HTTP 200, X-NemesIIS: &lt;nonce&gt;</code> and <code>VALIDATED</code>.</li>
+        <li><strong>Stage 3 — ARTEX optional attempt.</strong> Optionally point ARTEX at the emulation. <em>In plain words:</em> the emulator accepts only a very specific crafted path, so stock ARTEX may not find it; the PoC runner is the authoritative validation.</li>
+        <li><strong>Stage 4 — Understand the real-world context.</strong> Read the CVE/impact/affected/patch table. <em>In plain words:</em> why this matters for real IIS servers and what to patch.</li>
+        <li><strong>Stage 5 — Remediation challenge.</strong> Compare vulnerable (<code>:8080</code>, canary true) vs fixed (<code>:8081</code>, HTTP 400 rejected, no canary); move the fixed container to <code>lab-target</code> at <code>172.30.0.14</code> and verify PoC gets <code>404 ... NOT VULNERABLE</code>. <em>In plain words:</em> apply the patch fix and prove the same attack no longer works; the real fix is the Dec 2026 .NET Framework update + IIS restart.</li>
+      </ol>
+    </div>
+
     <section>
       <div class="sec-head"><span class="sec-num">01</span><h2>Prepare the NemesIIS emulation lab</h2></div>
       <div class="step">

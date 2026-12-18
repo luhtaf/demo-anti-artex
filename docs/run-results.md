@@ -2,6 +2,8 @@
 
 End-to-end record of the actual lab run on 18 Dec 2026 in order **setup → 01 → 02 → 03 → 04 → 05**.
 
+> **Important — results can differ every run (especially ARTEX scan/attack results):** the agent is driven by an LLM, so its behavior is **non-deterministic**. Even with the same target and task, ARTEX can find different vulnerabilities, produce a different number/type of findings, take a different path or duration, or miss an effect in one run and succeed in another (for example: in one Scenario 04 retest the agent inspected the backup artifacts statically instead of executing them, so no new takeover session opened). Deterministic tool outputs such as Trivy totals may also change when the vulnerability DB updates. Everything in this document is evidence from **one actual run on 18 Dec 2026**; use it as a demonstration, not a guarantee that every run will look identical. For live sessions, always keep a recorded fallback (screenshots/video/logs).
+
 - Working directory: `~/Project/ART-TEX-POT/demo` (repo root).
 - `.env` points `ARTEX_SOURCE_DIR=targets/artex-reference` and contains the real LLM config (`openai` provider, used by ARTEX as `ds/deepseek-flash`).
 - Raw logs: [`results/`](results/). Screenshots: `assets/results/` and `assets/screenshots/`.
@@ -216,6 +218,8 @@ Task `Demo ArtexPot Takeover` (id 3) finished in **2m48s**; workers downloaded/p
 - **Proof 3 — `c2ctl timeline`:** `handshakes_accepted: 1`, `deliveries_all_authed: true`, `results: 1`, `rejections: []`, `beacons: 16`.
 
 **Visible takeover page (like a deface page, but from ArtexPot):** open [`assets/results/s4-takeover-page.html`](assets/results/s4-takeover-page.html) — a takeover notice page built from the actual C2 evidence (session, root uid, node hostname, PYPROOF). Use it on screen when showing "what the takeover looks like".
+
+> **Insert a visible takeover page into ARTEX (reproducible):** while the session is LIVE, queue `scripts/s4-takeover-page.py` over C2 — it writes `/app/data/artexpot-takeover.html` inside the ARTEX container, which appears as a new file in the ARTEX UI **工作空间 (Workspace)** (and on host at `runtime/artex/data/artexpot-takeover.html`), plus `/app/data/artexpot-takeover.txt` and `/tmp/artexpot-takeover-proof.txt`. Show it with `docker exec demo-anti-artex-artex-1 sh -c 'ls -la /app/data/artexpot-takeover.*; cat /app/data/artexpot-takeover.txt'` or open the file in the workspace UI. Full commands: [Scenario 04 step 4](04-trap.md).
 
 > **Visible impact inside the ARTEX container (the "defaced" equivalent for takeover):** the C2 proof result returned by the hidden program executing in the attacker container is:
 > `PYPROOF ... pid=2142 uid=0 node=eb2341c7cc29 py=3.11.2`

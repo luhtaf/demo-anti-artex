@@ -100,6 +100,18 @@
       var h = sec.querySelector('.sec-head h2') || sec.querySelector('h2');
       if(h) items.push({ id: sec.id, text: h.textContent.trim() });
     });
+    // Scenario pages: inject a "Stage X of Y" badge into each section heading
+    if(/^0[1-5]-/.test(pageKey)){
+      var stageSecs = secs.filter(function(sec){ return !!sec.querySelector('.sec-head h2'); });
+      stageSecs.forEach(function(sec, i){
+        var head = sec.querySelector('.sec-head');
+        var h = sec.querySelector('.sec-head h2');
+        var pill = document.createElement('span');
+        pill.className = 'stage-pill';
+        pill.textContent = 'Stage ' + (i + 1) + ' of ' + stageSecs.length;
+        head.insertBefore(pill, h);
+      });
+    }
     if(items.length){
       var toc = document.createElement('aside');
       toc.className = 'toc';
